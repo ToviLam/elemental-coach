@@ -371,10 +371,15 @@ async function start(){
     fit();
     $('loadMsg').textContent="Loading pose model…";
     const files=await FilesetResolver.forVisionTasks("https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14/wasm");
-    landmarker=await PoseLandmarker.createFromOptions(files,{
-      baseOptions:{modelAssetPath:"https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14/pose_landmarker_lite.task",delegate:"GPU"},
-      runningMode:"VIDEO", numPoses:1, minPoseDetectionConfidence:0.4, minTrackingConfidence:0.4
-    });
+    const MODEL="https://storage.googleapis.com/mediapipe-models/pose_landmarker/pose_landmarker_lite/float16/latest/pose_landmarker_lite.task";
+    async function makeLandmarker(delegate){
+      return PoseLandmarker.createFromOptions(files,{
+        baseOptions:{modelAssetPath:MODEL, delegate},
+        runningMode:"VIDEO", numPoses:1, minPoseDetectionConfidence:0.4, minTrackingConfidence:0.4
+      });
+    }
+    try{ landmarker=await makeLandmarker("GPU"); }
+    catch(gpuErr){ $('loadMsg').textContent="Loading pose model (CPU)…"; landmarker=await makeLandmarker("CPU"); }
     $('loadScreen').classList.add('hide'); $('dash').style.display='block';
     running=true; loop();
   }catch(e){
