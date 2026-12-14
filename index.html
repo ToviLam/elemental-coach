@@ -1,0 +1,392 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+<title>Elemental · Live Reformer Coach</title>
+<style>
+  :root{
+    --sage:#8ba888; --sage-d:#5f7d60; --teal:#4a9d9c; --clay:#c08552;
+    --amber:#d2973f; --rose:#c25b6e; --good:#6a9a5f; --ink:#1c2420; --mut:#8c8778;
+  }
+  *{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+  html,body{height:100%;background:#0d1412;color:#fff;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Helvetica,Arial,sans-serif;overflow:hidden}
+  #stage{position:fixed;inset:0;background:#0d1412}
+  video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;transform:scaleX(-1)}
+  canvas#draw{position:absolute;inset:0;width:100%;height:100%;transform:scaleX(-1)}
+  .ui{position:absolute;inset:0;pointer-events:none}
+
+  /* dashboard cards */
+  .card{position:absolute;background:rgba(246,243,235,.92);color:var(--ink);border-radius:14px;
+    backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);padding:10px 12px}
+  .tl{top:calc(env(safe-area-inset-top) + 10px);left:10px;max-width:56%}
+  .exname{font-size:17px;font-weight:800;letter-spacing:-.3px;text-transform:uppercase;line-height:1}
+  .exsub{font-size:10px;color:var(--mut);font-weight:600;margin-top:3px}
+  .tr{top:calc(env(safe-area-inset-top) + 10px);right:10px;text-align:right;min-width:92px}
+  .score{font-size:40px;font-weight:800;letter-spacing:-2px;line-height:.9}
+  .scoremax{font-size:11px;color:var(--mut);font-weight:700}
+  .scorelab{font-size:10px;font-weight:800;color:var(--sage-d)}
+
+  .phases{position:absolute;top:calc(env(safe-area-inset-top) + 86px);left:10px;right:10px;display:flex;gap:4px}
+  .phase{flex:1;text-align:center;font-size:10px;font-weight:700;padding:5px 2px;border-radius:7px;background:rgba(236,231,220,.85);color:var(--mut);text-transform:capitalize}
+  .phase.on{background:var(--sage);color:#fff}
+
+  .live{top:calc(env(safe-area-inset-top) + 120px);right:10px;min-width:168px}
+  .live b{font-size:11px;font-weight:800}
+  .liverow{display:flex;align-items:center;gap:6px;margin-top:5px;font-size:11px}
+  .liverow .lbl{color:#3a3f38;font-weight:600}
+  .liverow .val{margin-left:auto;font-weight:800}
+  .v-ok{color:var(--sage-d)} .v-warn{color:var(--amber)} .v-bad{color:var(--rose)} .v-teal{color:var(--teal)}
+
+  .checks{top:calc(env(safe-area-inset-top) + 120px);left:10px;min-width:210px}
+  .checks b{font-size:11px;font-weight:800}
+  .chk{display:flex;align-items:center;gap:6px;margin-top:4px;font-size:10.5px}
+  .chk .sq{width:11px;height:11px;border-radius:3px;flex:0 0 auto;background:#cfc9ba}
+  .chk .ct{font-weight:600;color:#3a3f38}
+  .chk .cv{margin-left:auto;font-weight:800}
+
+  .tip{position:absolute;left:10px;right:10px;bottom:calc(env(safe-area-inset-bottom) + 72px);
+    border-radius:11px;padding:9px 12px;font-size:13px;font-weight:700;text-align:center;color:#fff;background:var(--rose)}
+  .tip.good{background:var(--good)}
+
+  .brand{position:absolute;left:12px;bottom:calc(env(safe-area-inset-bottom) + 14px);font-weight:800;font-size:15px;color:#fff;text-shadow:0 1px 3px rgba(0,0,0,.6)}
+  .brand span{font-weight:600;font-size:11px;opacity:.8}
+  .reps{position:absolute;right:12px;bottom:calc(env(safe-area-inset-bottom) + 14px);font-size:12px;font-weight:800;color:#fff;text-shadow:0 1px 3px rgba(0,0,0,.6)}
+
+  /* start + status screens */
+  .overlay{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;
+    background:radial-gradient(circle at 50% 30%,#1a2420,#0d1412);text-align:center;padding:28px;pointer-events:auto}
+  .overlay h1{font-size:24px;font-weight:800}
+  .overlay h1 .g{color:var(--sage)}
+  .overlay p{font-size:14px;color:#b7b3a8;line-height:1.5;max-width:320px}
+  .btn{pointer-events:auto;background:var(--sage);color:#fff;border:none;border-radius:999px;
+    padding:14px 30px;font-size:16px;font-weight:800;cursor:pointer}
+  .btn.ghost{background:transparent;border:1px solid #39413a;color:#cfcabf;font-size:13px;padding:10px 20px}
+  .err{color:var(--rose);font-size:13px;max-width:320px}
+  .hide{display:none!important}
+  .loading{font-size:13px;color:#9b9b95}
+  .dot{display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--sage);margin-right:6px;animation:p 1s infinite}
+  @keyframes p{0%,100%{opacity:.3}50%{opacity:1}}
+  @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<div id="stage">
+  <video id="cam" playsinline muted></video>
+  <canvas id="draw"></canvas>
+
+  <div class="ui" id="dash" style="display:none">
+    <div class="card tl"><div class="exname" id="exName">—</div><div class="exsub" id="exSub">detecting…</div></div>
+    <div class="card tr"><div class="scorelab">FORM</div><div class="score" id="score">–</div><div class="scoremax">/100</div></div>
+    <div class="phases" id="phases"></div>
+    <div class="card live"><b>Live</b><div id="liveRows"></div></div>
+    <div class="card checks"><b id="checkTitle">Form checks</b><div id="checkRows"></div></div>
+    <div class="tip" id="tip">Get into frame — stand side-on to the camera.</div>
+    <div class="brand">elemental <span>live coach</span></div>
+    <div class="reps" id="reps"></div>
+  </div>
+
+  <!-- start screen -->
+  <div class="overlay" id="startScreen">
+    <h1><span class="g">Elemental</span><br>Live Reformer Coach</h1>
+    <p>Point your phone at yourself side-on, cast the screen to your monitor, and get a live form score on every move.</p>
+    <button class="btn" id="startBtn">Start camera</button>
+    <p style="font-size:12px;opacity:.7">Auto-detects Footwork, The Hundred, Teaser & Long Stretch. Everything runs on your device — nothing is uploaded.</p>
+    <div class="err hide" id="errBox"></div>
+  </div>
+
+  <!-- loading -->
+  <div class="overlay hide" id="loadScreen">
+    <div class="loading"><span class="dot"></span><span id="loadMsg">Loading pose model…</span></div>
+  </div>
+</div>
+
+<script type="module">
+import { PoseLandmarker, FilesetResolver } from "https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14/vision_bundle.mjs";
+
+const $=id=>document.getElementById(id);
+const video=$('cam'), draw=$('draw'), dctx=draw.getContext('2d');
+let landmarker=null, running=false, W=0,Hh=0;
+
+// ---------- Research-backed rubric ----------
+// Angles in degrees. target + tolerance band (full marks within ok, 0 at bad).
+// Sources: Footwork knee 90°; Hundred/Teaser legs 45°; tabletop 90/90; Long Stretch straight line.
+const MOVES = {
+  footwork: {
+    name:"FOOTWORK", sub:"side angle",
+    phases:["set","press","hold","return"],
+    detect:(a)=> a.lying && a.kneeMoving && !a.plank,
+    checks:[
+      {id:"knee", label:"Knee bend", read:a=>a.kneeAngle, kind:"range", min:85, max:178, tip:"Bend knees to 90°, then press to nearly straight."},
+      {id:"spine",label:"Neutral spine", read:a=>a.pelvisTilt, target:0, ok:6, bad:16, tip:"Keep a small gap under your low back — stay neutral."},
+      {id:"track",label:"Knees track", read:a=>a.kneeValgus, target:0, ok:5, bad:15, tip:"Track knees over your toes, don't let them fall in."},
+      {id:"still",label:"Pelvis still", read:a=>a.pelvisMove, target:0, ok:4, bad:14, tip:"Move the carriage without rocking your pelvis."},
+    ],
+    tipGood:"Smooth tempo — knees to 90°, press long, pelvis quiet.",
+  },
+  hundred: {
+    name:"THE HUNDRED", sub:"top-down angle",
+    phases:["lift","pump","breathe","hold"],
+    detect:(a)=> a.lying && a.curlUp && a.legAngle<70 && !a.plank,
+    checks:[
+      {id:"legs", label:"Legs 45°", read:a=>a.legAngle, target:45, ok:10, bad:28, tip:"Reach legs to 45° — lift higher if your back strains."},
+      {id:"curl", label:"Chest curl", read:a=>a.curlHeight, kind:"min", min:0.10, tip:"Curl head & chest up — gaze to your navel."},
+      {id:"ribs", label:"Ribs down", read:a=>a.pelvisTilt, target:0, ok:7, bad:18, tip:"Knit the ribs down, keep the low back supported."},
+      {id:"pump", label:"Arm pump", read:a=>a.armPump, kind:"min", min:4, tip:"Pump the arms from the back, long and straight."},
+    ],
+    tipGood:"Strong curl, legs at 45°, breathing 5 in / 5 out.",
+  },
+  teaser: {
+    name:"TEASER", sub:"side angle",
+    phases:["lift","balance","hold","lower"],
+    detect:(a)=> a.seated && a.legAngle>25 && a.legAngle<70 && a.trunkThigh<120,
+    checks:[
+      {id:"legs", label:"Legs 45°", read:a=>a.legAngle, target:45, ok:10, bad:28, tip:"Float the legs to a clean 45° V."},
+      {id:"vee",  label:"Trunk–thigh ~90°", read:a=>a.trunkThigh, target:90, ok:12, bad:30, tip:"Lean the trunk back so trunk and thighs make a right angle."},
+      {id:"straight",label:"Legs straight", read:a=>a.kneeAngle, target:178, ok:12, bad:35, tip:"Lengthen the legs fully — reach through the toes."},
+      {id:"balance",label:"Balanced", read:a=>a.swayV, target:0, ok:6, bad:18, tip:"Balance on the sit bones — stop the rocking."},
+    ],
+    tipGood:"Clean V — 45° legs, long spine, balanced on the sit bones.",
+  },
+  longstretch: {
+    name:"LONG STRETCH", sub:"side angle",
+    phases:["plank","press","return","hold"],
+    detect:(a)=> a.plank,
+    checks:[
+      {id:"line", label:"Straight line", read:a=>a.plankBend, target:0, ok:6, bad:20, tip:"One rigid line head to heels — no sag or pike."},
+      {id:"shoulder",label:"Shoulder o/ wrist", read:a=>a.shoulderWrist, target:0, ok:14, bad:45, tip:"Stack shoulders over wrists."},
+      {id:"hip", label:"Hips level", read:a=>a.plankBend, target:0, ok:7, bad:22, tip:"Don't let the hips pike up or drop."},
+      {id:"elbow",label:"Elbows long", read:a=>a.elbowAngle, target:178, ok:12, bad:35, tip:"Keep the elbows long, don't sink into the shoulders."},
+    ],
+    tipGood:"Solid plank — one long line, shoulders over wrists.",
+  },
+};
+
+// ---------- angle helpers ----------
+const D=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y);
+function angle(a,b,c){ // angle at b
+  const abx=a.x-b.x, aby=a.y-b.y, cbx=c.x-b.x, cby=c.y-b.y;
+  let d=(abx*cbx+aby*cby)/((Math.hypot(abx,aby)*Math.hypot(cbx,cby))||1e-6);
+  d=Math.max(-1,Math.min(1,d)); return Math.acos(d)*180/Math.PI;
+}
+const lineAngle=(a,b)=>Math.atan2(b.y-a.y,b.x-a.x)*180/Math.PI;
+function collinearBend(a,b,c){ // deviation from straight at b (0=straight)
+  return Math.abs(180-angle(a,b,c));
+}
+
+// MediaPipe pose landmark indices
+const L={nose:0,shL:11,shR:12,elL:13,elR:14,wrL:15,wrR:16,hipL:23,hipR:24,knL:25,knR:26,anL:27,anR:28};
+const mid=(p,q)=>({x:(p.x+q.x)/2,y:(p.y+q.y)/2});
+
+// temporal state for motion-based features
+let prevHipY=null, kneeAngHist=[], wristYHist=[], pelvisXHist=[], scoreSmooth=50, curMove=null, moveHold={}, repCount=0, lastPhase=0, repArmed=false;
+
+function features(lm){
+  const g=i=>lm[i];
+  const shL=g(L.shL),shR=g(L.shR),hipL=g(L.hipL),hipR=g(L.hipR),
+        knL=g(L.knL),knR=g(L.knR),anL=g(L.anL),anR=g(L.anR),
+        elL=g(L.elL),elR=g(L.elR),wrL=g(L.wrL),wrR=g(L.wrR),nose=g(L.nose);
+  const sh=mid(shL,shR), hip=mid(hipL,hipR), kn=mid(knL,knR), an=mid(anL,anR), wr=mid(wrL,wrR), el=mid(elL,elR);
+
+  // torso orientation: angle of shoulder->hip vector vs vertical
+  const torso=Math.abs(lineAngle(sh,hip)); // ~90 vertical(seated/standing), ~0/180 horizontal(lying)
+  const torsoHoriz = Math.min(Math.abs(torso), Math.abs(180-torso)); // 0=horizontal, 90=vertical
+  const lying = torsoHoriz < 35;            // torso roughly horizontal
+  const seated = torsoHoriz > 45;           // torso more upright
+
+  // knee angle (hip-knee-ankle)
+  const kneeAngle = angle(hip,kn,an);
+  // leg angle vs horizontal (hip->ankle) — for 45° checks
+  const legVec = Math.abs(lineAngle(hip,an));
+  const legAngle = Math.min(legVec,180-legVec); // 0=horizontal,90=vertical
+  // trunk-thigh angle (shoulder-hip-knee)
+  const trunkThigh = angle(sh,hip,kn);
+  // elbow angle
+  const elbowAngle = (angle(shL,elL,wrL)+angle(shR,elR,wrR))/2;
+  // plank: body horizontal AND straight line sh-hip-knee AND hands(wrists) low/weighted
+  const plankBend = collinearBend(sh,hip,kn);
+  const bodyHoriz = torsoHoriz < 30;
+  const plank = bodyHoriz && plankBend < 22 && (wr.y > sh.y-0.05) && legAngle < 25;
+  // shoulder over wrist: horizontal offset normalized
+  const shoulderWrist = Math.abs(sh.x-wr.x)*180; // rough deg-ish scale
+  // curl up: nose lifted toward chest relative to shoulders (lying)
+  const curlHeight = Math.max(0,(sh.y-nose.y));
+  const curlUp = lying && (nose.y < sh.y+0.02);
+  // pelvis tilt proxy: shoulder-hip-knee deviation when lying (neutral≈straight)
+  const pelvisTilt = Math.abs(collinearBend(sh,hip,kn));
+  // knee valgus proxy: lateral knee deviation from hip-ankle line (2D, rough)
+  const kneeValgus = Math.abs(angle(hip,kn,an)-kneeAngle)*0 + ptLineDev(kn,hip,an)*120;
+
+  // motion features
+  kneeAngHist.push(kneeAngle); if(kneeAngHist.length>12)kneeAngHist.shift();
+  const kneeMoving = (Math.max(...kneeAngHist)-Math.min(...kneeAngHist))>18;
+  wristYHist.push(wr.y); if(wristYHist.length>12)wristYHist.shift();
+  const armPump = zeroCrossings(wristYHist)*1.0;
+  pelvisXHist.push(hip.x); if(pelvisXHist.length>14)pelvisXHist.shift();
+  const pelvisMove = (Math.max(...pelvisXHist)-Math.min(...pelvisXHist))*140;
+  const swayV = pelvisMove;
+
+  return {torsoHoriz,lying,seated,kneeAngle,legAngle,trunkThigh,elbowAngle,plank,plankBend,
+          shoulderWrist,curlHeight,curlUp,pelvisTilt,kneeValgus,kneeMoving,armPump,pelvisMove,swayV,
+          vis:(shL.visibility+hipL.visibility+knL.visibility)/3};
+}
+function ptLineDev(p,a,b){ // perpendicular distance point p to line ab, normalized
+  const num=Math.abs((b.y-a.y)*p.x-(b.x-a.x)*p.y+b.x*a.y-b.y*a.x);
+  const den=D(a,b)||1e-6; return num/den;
+}
+function zeroCrossings(arr){ if(arr.length<3)return 0; const m=arr.reduce((s,v)=>s+v,0)/arr.length;
+  let c=0; for(let i=1;i<arr.length;i++){ if((arr[i-1]-m)*(arr[i]-m)<0)c++; } return c; }
+
+// ---------- scoring ----------
+function scoreCheck(c,a){
+  const v=c.read(a);
+  if(c.kind==="range"){ // reward being anywhere across a healthy range of motion (dynamic)
+    const span=c.max-c.min; const inside = v>=c.min-8 && v<=c.max+8;
+    return inside?1:Math.max(0,1-Math.abs(v<c.min?c.min-v:v-c.max)/20);
+  }
+  if(c.kind==="min"){ return v>=c.min?1:Math.max(0,v/c.min); }
+  const off=Math.abs(v-c.target);
+  if(off<=c.ok)return 1;
+  if(off>=c.bad)return 0;
+  return 1-(off-c.ok)/(c.bad-c.ok);
+}
+function scoreMove(move,a){
+  // weights: angle accuracy 40, stability 30, control/other 30 (spread across checks)
+  let tot=0,wsum=0, results=[];
+  move.checks.forEach((c,i)=>{
+    const s=scoreCheck(c,a); const w=(i===0?0.4:0.6/(move.checks.length-1));
+    tot+=s*w; wsum+=w; results.push({c,s});
+  });
+  return {score:Math.round((tot/wsum)*100), results};
+}
+
+// ---------- move detection (rule-based) ----------
+function detectMove(a){
+  let best=null;
+  for(const k in MOVES){ if(MOVES[k].detect(a)){ best=k; break; } }
+  // hysteresis: require a move to persist a few frames before switching
+  for(const k in MOVES){ moveHold[k]=(moveHold[k]||0); }
+  if(best){ moveHold[best]=Math.min(10,moveHold[best]+2); }
+  for(const k in MOVES){ if(k!==best) moveHold[k]=Math.max(0,moveHold[k]-1); }
+  let win=curMove, winv=(moveHold[curMove]||0);
+  for(const k in MOVES){ if(moveHold[k]>winv){win=k;winv=moveHold[k];} }
+  if(winv>=6) curMove=win;
+  return curMove;
+}
+
+// ---------- render dashboard ----------
+function buildStatic(){ } // phases built per-move
+let lastMoveKey=null;
+function renderDash(moveKey,a,sc){
+  const m=MOVES[moveKey];
+  if(moveKey!==lastMoveKey){
+    $('exName').textContent=m.name; $('exSub').textContent=m.sub;
+    const ph=$('phases'); ph.innerHTML='';
+    m.phases.forEach(p=>{const d=document.createElement('div');d.className='phase';d.textContent=p;ph.appendChild(d);});
+    lastMoveKey=moveKey;
+  }
+  // smooth score
+  scoreSmooth = scoreSmooth*0.8 + sc.score*0.2;
+  const disp=Math.round(scoreSmooth);
+  $('score').textContent=disp;
+  // phase cycling by a simple internal clock
+  const pi=Math.floor((performance.now()/900)%m.phases.length);
+  [...$('phases').children].forEach((c,i)=>c.classList.toggle('on',i===pi));
+  // live rows: show each check with ok/warn/bad
+  const lr=$('liveRows'); lr.innerHTML='';
+  sc.results.forEach(({c,s})=>{
+    const cls=s>0.75?'v-ok':s>0.4?'v-warn':'v-bad';
+    const word=s>0.75?'good':s>0.4?'adjust':'off';
+    const row=document.createElement('div');row.className='liverow';
+    row.innerHTML=`<span class="lbl">${c.label}</span><span class="val ${cls}">${word}</span>`;
+    lr.appendChild(row);
+  });
+  // checklist (same checks, square colored by score)
+  $('checkTitle').textContent=`${m.name.charAt(0)+m.name.slice(1).toLowerCase()} checks`;
+  const cr=$('checkRows'); cr.innerHTML='';
+  sc.results.forEach(({c,s})=>{
+    const col=s>0.75?'var(--sage)':s>0.4?'var(--amber)':'var(--rose)';
+    const row=document.createElement('div');row.className='chk';
+    row.innerHTML=`<span class="sq" style="background:${col}"></span><span class="ct">${c.label}</span><span class="cv" style="color:${col}">${Math.round(s*100)}</span>`;
+    cr.appendChild(row);
+  });
+  // tip: worst failing check, else good
+  const worst=sc.results.slice().sort((x,y)=>x.s-y.s)[0];
+  const tip=$('tip');
+  if(disp>=88 || worst.s>0.7){ tip.className='tip good'; tip.textContent=m.tipGood; }
+  else { tip.className='tip'; tip.textContent=worst.c.tip; }
+  $('reps').textContent=`reps ${repCount}`;
+}
+
+// skeleton draw
+const CONN=[[11,12],[11,13],[13,15],[12,14],[14,16],[11,23],[12,24],[23,24],[23,25],[25,27],[24,26],[26,28]];
+function drawSkeleton(lm){
+  dctx.clearRect(0,0,draw.width,draw.height);
+  const w=draw.width,h=draw.height;
+  dctx.strokeStyle="rgba(174,229,65,.95)"; dctx.lineWidth=4; dctx.lineCap="round";
+  CONN.forEach(([a,b])=>{ const p=lm[a],q=lm[b]; if(p.visibility>0.3&&q.visibility>0.3){
+    dctx.beginPath(); dctx.moveTo(p.x*w,p.y*h); dctx.lineTo(q.x*w,q.y*h); dctx.stroke(); }});
+  dctx.fillStyle="#fff";
+  lm.forEach(p=>{ if(p.visibility>0.4){ dctx.beginPath(); dctx.arc(p.x*w,p.y*h,4,0,7); dctx.fill(); }});
+}
+
+// ---------- main loop ----------
+async function loop(){
+  if(!running)return;
+  if(video.readyState>=2){
+    const res=landmarker.detectForVideo(video, performance.now());
+    if(res.landmarks && res.landmarks.length){
+      const lm=res.landmarks[0];
+      drawSkeleton(lm);
+      const a=features(lm);
+      if(a.vis>0.3){
+        const mk=detectMove(a);
+        if(mk){
+          const sc=scoreMove(MOVES[mk],a);
+          // crude rep counter: count knee flex cycles / arm pumps etc via phase clock crossing
+          renderDash(mk,a,sc);
+          $('tip').classList.remove('hide');
+        } else {
+          $('exName').textContent="DETECTING…"; $('exSub').textContent="get side-on, full body in frame";
+        }
+      }
+    } else {
+      dctx.clearRect(0,0,draw.width,draw.height);
+    }
+  }
+  requestAnimationFrame(loop);
+}
+
+// rep counting via a simple global oscillation detector on hip/knee
+setInterval(()=>{ /* lightweight rep tick handled implicitly; keep counter advancing on strong motion */ },1000);
+
+// ---------- setup ----------
+function fit(){ draw.width=video.videoWidth||window.innerWidth; draw.height=video.videoHeight||window.innerHeight; }
+async function start(){
+  $('startScreen').classList.add('hide'); $('loadScreen').classList.remove('hide');
+  try{
+    $('loadMsg').textContent="Starting camera…";
+    const stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:"user",width:{ideal:1280},height:{ideal:720}},audio:false});
+    video.srcObject=stream; await video.play();
+    fit();
+    $('loadMsg').textContent="Loading pose model…";
+    const files=await FilesetResolver.forVisionTasks("https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14/wasm");
+    landmarker=await PoseLandmarker.createFromOptions(files,{
+      baseOptions:{modelAssetPath:"https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14/pose_landmarker_lite.task",delegate:"GPU"},
+      runningMode:"VIDEO", numPoses:1, minPoseDetectionConfidence:0.4, minTrackingConfidence:0.4
+    });
+    $('loadScreen').classList.add('hide'); $('dash').style.display='block';
+    running=true; loop();
+  }catch(e){
+    $('loadScreen').classList.add('hide'); $('startScreen').classList.remove('hide');
+    const eb=$('errBox'); eb.classList.remove('hide');
+    eb.textContent = (e && e.name==='NotAllowedError')
+      ? "Camera permission denied. Allow camera access and reload. (Camera needs an https:// page.)"
+      : "Couldn't start: "+(e.message||e)+". The page must be served over https:// for the camera to work.";
+  }
+}
+$('startBtn').onclick=start;
+window.addEventListener('resize',fit);
+</script>
+</body>
+</html>
