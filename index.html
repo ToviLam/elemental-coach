@@ -91,7 +91,7 @@
     <h1><span class="g">Elemental</span><br>Live Reformer Coach</h1>
     <p>Point your phone at yourself side-on, cast the screen to your monitor, and get a live form score on every move.</p>
     <button class="btn" id="startBtn">Start camera</button>
-    <p style="font-size:12px;opacity:.7">Auto-detects Footwork, The Hundred, Teaser & Long Stretch. Everything runs on your device — nothing is uploaded.</p>
+    <p style="font-size:12px;opacity:.7">Auto-detects 24 classical reformer moves. Everything runs on your device — nothing is uploaded.</p>
     <div class="err hide" id="errBox"></div>
   </div>
 
@@ -111,23 +111,38 @@ let landmarker=null, running=false, W=0,Hh=0;
 // ---------- Research-backed rubric ----------
 // Angles in degrees. target + tolerance band (full marks within ok, 0 at bad).
 // Sources: Footwork knee 90°; Hundred/Teaser legs 45°; tabletop 90/90; Long Stretch straight line.
+// Each move: detect() picks it from the live skeleton; checks[] score form; conf = how
+// reliably a single 2D camera can read it ("high" | "med" | "approx").
+// detect() order matters — more specific/occlusion-distinct shapes are tested first.
 const MOVES = {
-  footwork: {
-    name:"FOOTWORK", sub:"side angle",
-    phases:["set","press","hold","return"],
-    detect:(a)=> a.lying && a.kneeMoving && !a.plank,
+  // ---------- SUPINE & UPPER-BODY FOUNDATIONS ----------
+  overhead: {
+    name:"OVERHEAD", sub:"supine · side", conf:"med",
+    phases:["lift","over","lower","return"],
+    detect:(a)=> a.lying && a.inverted && a.legAngle>55,
     checks:[
-      {id:"knee", label:"Knee bend", read:a=>a.kneeAngle, kind:"range", min:85, max:178, tip:"Bend knees to 90°, then press to nearly straight."},
-      {id:"spine",label:"Neutral spine", read:a=>a.pelvisTilt, target:0, ok:6, bad:16, tip:"Keep a small gap under your low back — stay neutral."},
-      {id:"track",label:"Knees track", read:a=>a.kneeValgus, target:0, ok:5, bad:15, tip:"Track knees over your toes, don't let them fall in."},
-      {id:"still",label:"Pelvis still", read:a=>a.pelvisMove, target:0, ok:4, bad:14, tip:"Move the carriage without rocking your pelvis."},
+      {id:"invert",label:"Hips over head", read:a=>a.legAngle, target:85, ok:15, bad:40, tip:"Send the thighs to the sky, hips lifting over."},
+      {id:"legsLong",label:"Legs long", read:a=>a.kneeAngle, target:178, ok:14, bad:40, tip:"Keep the legs straight and together."},
+      {id:"control",label:"Controlled", read:a=>a.pelvisMove, target:0, ok:6, bad:20, tip:"Lower with control, vertebra by vertebra."},
     ],
-    tipGood:"Smooth tempo — knees to 90°, press long, pelvis quiet.",
+    tipGood:"Thighs to the sky, legs long, rolling down with control.",
+  },
+  coordination: {
+    name:"COORDINATION", sub:"supine · top-down", conf:"med",
+    phases:["curl","open","close","bend"],
+    detect:(a)=> a.lying && a.curlUp && a.kneeMoving && a.legAngle>=40 && a.legAngle<70,
+    checks:[
+      {id:"curl",label:"Curl held", read:a=>a.curlHeight, kind:"min", min:0.08, tip:"Hold the curl — don't drop the chest on the open."},
+      {id:"legAngle",label:"Legs ~45°", read:a=>a.legAngle, target:45, ok:12, bad:30, tip:"Reach the legs long on the diagonal."},
+      {id:"width",label:"Open in frame", read:a=>a.sym, kind:"min", min:70, tip:"Open the legs no wider than the reformer frame."},
+      {id:"core",label:"Core steady", read:a=>a.pelvisTilt, target:0, ok:8, bad:20, tip:"Keep the ribs down and powerhouse engaged."},
+    ],
+    tipGood:"Sharp sequence — curl held, arms and legs as one.",
   },
   hundred: {
-    name:"THE HUNDRED", sub:"top-down angle",
+    name:"THE HUNDRED", sub:"supine · side", conf:"high",
     phases:["lift","pump","breathe","hold"],
-    detect:(a)=> a.lying && a.curlUp && a.legAngle<70 && !a.plank,
+    detect:(a)=> a.lying && a.curlUp && a.legAngle<55 && !a.plank && a.armPump>=3,
     checks:[
       {id:"legs", label:"Legs 45°", read:a=>a.legAngle, target:45, ok:10, bad:28, tip:"Reach legs to 45° — lift higher if your back strains."},
       {id:"curl", label:"Chest curl", read:a=>a.curlHeight, kind:"min", min:0.10, tip:"Curl head & chest up — gaze to your navel."},
@@ -136,10 +151,69 @@ const MOVES = {
     ],
     tipGood:"Strong curl, legs at 45°, breathing 5 in / 5 out.",
   },
+  footwork: {
+    name:"FOOTWORK", sub:"supine · side", conf:"high",
+    phases:["set","press","hold","return"],
+    detect:(a)=> a.lying && a.kneeMoving && !a.plank && !a.curlUp && a.legAngle<40,
+    checks:[
+      {id:"knee", label:"Knee bend", read:a=>a.kneeAngle, kind:"range", min:85, max:178, tip:"Bend knees to 90°, then press to nearly straight."},
+      {id:"spine",label:"Neutral spine", read:a=>a.pelvisTilt, target:0, ok:6, bad:16, tip:"Keep a small gap under your low back — stay neutral."},
+      {id:"track",label:"Knees track", read:a=>a.kneeValgus, target:0, ok:5, bad:15, tip:"Track knees over your toes, don't let them fall in."},
+      {id:"still",label:"Pelvis still", read:a=>a.pelvisMove, target:0, ok:4, bad:14, tip:"Move the carriage without rocking your pelvis."},
+    ],
+    tipGood:"Smooth tempo — knees to 90°, press long, pelvis quiet.",
+  },
+  rowing: {
+    name:"ROWING", sub:"seated · side", conf:"approx",
+    phases:["reach","pull","circle","return"],
+    detect:(a)=> a.seated && a.torsoLean<35 && a.armPump>=2 && a.legAngle<30,
+    checks:[
+      {id:"spine",label:"Spine tall", read:a=>a.torsoLean, target:0, ok:12, bad:35, tip:"Grow tall through the spine on the reach."},
+      {id:"arms",label:"Arm range", read:a=>a.armRaise, kind:"min", min:30, tip:"Reach the arms their full range, from the back."},
+      {id:"shoulders",label:"Shoulders down", read:a=>a.shoulderWrist, target:0, ok:20, bad:60, tip:"Keep the shoulders drawing down, not up to the ears."},
+    ],
+    tipGood:"Tall spine, arms moving from the back, shoulders quiet.",
+  },
+
+  // ---------- LONG BOX & EXTENSION (prone/back-extension) ----------
+  swan: {
+    name:"SWAN", sub:"long box · side", conf:"med",
+    phases:["set","extend","hold","lower"],
+    detect:(a)=> a.prone && a.spineExt>18 && a.legAngle<25,
+    checks:[
+      {id:"ext",label:"Spine extension", read:a=>a.spineExt, target:30, ok:14, bad:40, tip:"Lift the chest into a long back extension."},
+      {id:"neck",label:"Neck in line", read:a=>a.shoulderWrist, target:0, ok:22, bad:55, tip:"Keep the neck long, gaze down not up."},
+      {id:"legs",label:"Legs lengthened", read:a=>a.kneeAngle, target:175, ok:14, bad:40, tip:"Legs together and long, pubic bone pressing down."},
+    ],
+    tipGood:"Long back extension, chest lifting, neck in line with the spine.",
+  },
+  pullingstraps: {
+    name:"PULLING STRAPS", sub:"long box · side", conf:"med",
+    phases:["hang","pull","lift","return"],
+    detect:(a)=> a.prone && a.spineExt<=18 && a.armPump>=1,
+    checks:[
+      {id:"blades",label:"Shoulder blades", read:a=>a.armRaise, kind:"min", min:25, tip:"Pull the shoulder blades onto the back as the arms rise."},
+      {id:"chest",label:"Chest lifts", read:a=>a.spineExt, target:20, ok:14, bad:38, tip:"Lift the chest into extension as you pull."},
+      {id:"neck",label:"Neck long", read:a=>a.shoulderWrist, target:0, ok:22, bad:55, tip:"Eyes to the base of the wall, neck long."},
+      {id:"legs",label:"Legs together", read:a=>a.kneeAngle, target:175, ok:16, bad:42, tip:"Legs together and lengthened throughout."},
+    ],
+    tipGood:"Pull from the back, chest lifting, legs long and together.",
+  },
+  backstroke: {
+    name:"BACKSTROKE", sub:"long box · side", conf:"approx",
+    phases:["curl","reach","circle","return"],
+    detect:(a)=> a.lying && a.curlUp && a.armPump>=2 && a.legAngle>30 && a.legAngle<80 && !a.inverted,
+    checks:[
+      {id:"curl",label:"Curl held", read:a=>a.curlHeight, kind:"min", min:0.08, tip:"Hold the upper-body curl throughout."},
+      {id:"reach",label:"Arm/leg reach", read:a=>a.legAngle, target:55, ok:18, bad:40, tip:"Reach the arms and legs to the high diagonal."},
+      {id:"core",label:"Core control", read:a=>a.pelvisTilt, target:0, ok:8, bad:22, tip:"Keep the ribs knit and lower back supported."},
+    ],
+    tipGood:"Curl held, arms and legs reaching and circling as one.",
+  },
   teaser: {
-    name:"TEASER", sub:"side angle",
+    name:"TEASER", sub:"long box · side", conf:"high",
     phases:["lift","balance","hold","lower"],
-    detect:(a)=> a.seated && a.legAngle>25 && a.legAngle<70 && a.trunkThigh<120,
+    detect:(a)=> a.seated && a.legAngle>25 && a.legAngle<70 && a.trunkThigh<120 && !a.kneeMoving,
     checks:[
       {id:"legs", label:"Legs 45°", read:a=>a.legAngle, target:45, ok:10, bad:28, tip:"Float the legs to a clean 45° V."},
       {id:"vee",  label:"Trunk–thigh ~90°", read:a=>a.trunkThigh, target:90, ok:12, bad:30, tip:"Lean the trunk back so trunk and thighs make a right angle."},
@@ -148,17 +222,179 @@ const MOVES = {
     ],
     tipGood:"Clean V — 45° legs, long spine, balanced on the sit bones.",
   },
+  horseback: {
+    name:"HORSEBACK", sub:"long box · side", conf:"approx",
+    phases:["set","press","hold","return"],
+    detect:(a)=> a.seated && a.torsoLean<30 && a.kneeAngle<140 && a.legAngle<30 && a.armRaise>10,
+    checks:[
+      {id:"seat",label:"Light seat", read:a=>a.pelvisMove, target:0, ok:8, bad:22, tip:"Stay lifted off the box, squeezing the inner thighs."},
+      {id:"spine",label:"Spine lifted", read:a=>a.torsoLean, target:0, ok:14, bad:35, tip:"Keep the spine tall and lifted."},
+      {id:"arms",label:"Arms steady", read:a=>a.armRaise, target:30, ok:18, bad:45, tip:"Hold the arms steady at height."},
+    ],
+    tipGood:"Lifted seat, inner thighs squeezing, spine tall.",
+  },
+
+  // ---------- CARRIAGE FLOW & SEATED BOX ----------
   longstretch: {
-    name:"LONG STRETCH", sub:"side angle",
+    name:"LONG STRETCH", sub:"plank · side", conf:"high",
     phases:["plank","press","return","hold"],
-    detect:(a)=> a.plank,
+    detect:(a)=> a.plank && a.hipPike<22,
     checks:[
       {id:"line", label:"Straight line", read:a=>a.plankBend, target:0, ok:6, bad:20, tip:"One rigid line head to heels — no sag or pike."},
       {id:"shoulder",label:"Shoulder o/ wrist", read:a=>a.shoulderWrist, target:0, ok:14, bad:45, tip:"Stack shoulders over wrists."},
-      {id:"hip", label:"Hips level", read:a=>a.plankBend, target:0, ok:7, bad:22, tip:"Don't let the hips pike up or drop."},
+      {id:"hip", label:"Hips level", read:a=>a.hipPike, target:0, ok:8, bad:26, tip:"Don't let the hips pike up or drop."},
       {id:"elbow",label:"Elbows long", read:a=>a.elbowAngle, target:178, ok:12, bad:35, tip:"Keep the elbows long, don't sink into the shoulders."},
     ],
     tipGood:"Solid plank — one long line, shoulders over wrists.",
+  },
+  elephant: {
+    name:"ELEPHANT", sub:"pike · side", conf:"high",
+    phases:["set","press","return","hold"],
+    detect:(a)=> a.plank && a.hipPike>=22,
+    checks:[
+      {id:"pike",label:"Hips high", read:a=>a.hipPike, target:45, ok:18, bad:45, tip:"Lift the hips high into a flat-back pike."},
+      {id:"flat",label:"Flat back", read:a=>a.spineExt, target:0, ok:14, bad:34, tip:"Keep the back flat, not rounded or arched."},
+      {id:"heels",label:"Heels down", read:a=>a.kneeAngle, target:178, ok:14, bad:40, tip:"Press the heels down, legs long."},
+      {id:"core",label:"Press from core", read:a=>a.pelvisMove, target:0, ok:8, bad:24, tip:"Drive the carriage from the core, not the legs."},
+    ],
+    tipGood:"Hips high, flat back, heels pressing, moving from the core.",
+  },
+  stomachmassage: {
+    name:"STOMACH MASSAGE", sub:"seated · side", conf:"approx",
+    phases:["round","press","hold","return"],
+    detect:(a)=> a.seated && a.kneeMoving && a.torsoLean>15 && a.legAngle<30,
+    checks:[
+      {id:"curve",label:"Round C-curve", read:a=>a.torsoLean, target:35, ok:16, bad:40, tip:"Round the low back into a deep C-curve."},
+      {id:"knee",label:"Knee range", read:a=>a.kneeAngle, kind:"range", min:85, max:175, tip:"Press to nearly straight, bend back to ~90°."},
+      {id:"lift",label:"Lifted off seat", read:a=>a.pelvisMove, target:0, ok:10, bad:26, tip:"Stay lifted out of the hips, heels up."},
+    ],
+    tipGood:"Deep C-curve, pressing long and controlling the return.",
+  },
+  shortbox: {
+    name:"SHORT BOX", sub:"seated · side", conf:"approx",
+    phases:["set","move","hold","return"],
+    detect:(a)=> a.seated && a.torsoLean>=20 && !a.kneeMoving && a.legAngle<25,
+    checks:[
+      {id:"length",label:"Spine length", read:a=>a.spineExt, kind:"min", min:4, tip:"Lengthen before you round, hinge or side-bend."},
+      {id:"anchor",label:"Feet anchored", read:a=>a.pelvisMove, target:0, ok:8, bad:24, tip:"Keep the feet anchored, pelvis stable."},
+      {id:"control",label:"Controlled move", read:a=>a.swayV, target:0, ok:10, bad:28, tip:"Move with control through the spine."},
+    ],
+    tipGood:"Length through the spine, feet anchored, controlled articulation.",
+  },
+  shortspine: {
+    name:"SHORT SPINE", sub:"supine · side", conf:"med",
+    phases:["reach","lift","roll","return"],
+    detect:(a)=> a.lying && a.inverted && a.legAngle>45 && a.legAngle<=55,
+    checks:[
+      {id:"roll",label:"Articulate spine", read:a=>a.legAngle, target:60, ok:18, bad:40, tip:"Roll up and over, articulating the spine."},
+      {id:"control",label:"Controlled", read:a=>a.pelvisMove, target:0, ok:8, bad:24, tip:"Roll down one vertebra at a time."},
+      {id:"legs",label:"Legs long", read:a=>a.kneeAngle, target:170, ok:18, bad:45, tip:"Keep the legs long through the roll."},
+    ],
+    tipGood:"Smooth spinal articulation up and over, controlled roll-down.",
+  },
+
+  // ---------- ARTICULATION, KNEELING & ADVANCED ----------
+  semicircle: {
+    name:"SEMI-CIRCLE", sub:"supine · side", conf:"med",
+    phases:["down","press","arch","return"],
+    detect:(a)=> a.lying && a.inverted && a.legAngle<=45 && a.kneeAngle<150,
+    checks:[
+      {id:"artic",label:"Pelvis articulates", read:a=>a.pelvisMove, kind:"min", min:4, tip:"Roll the pelvis up and down through the spine."},
+      {id:"shoulders",label:"Shoulders grounded", read:a=>a.shoulderWrist, target:0, ok:20, bad:55, tip:"Keep the shoulders grounded and still."},
+      {id:"smooth",label:"Smooth arc", read:a=>a.swayV, target:0, ok:12, bad:30, tip:"Move through one smooth arc, no jerks."},
+    ],
+    tipGood:"Smooth pelvic arc, shoulders grounded, spine articulating.",
+  },
+  chestexpansion: {
+    name:"CHEST EXPANSION", sub:"kneeling · side", conf:"med",
+    phases:["set","pull","hold","return"],
+    detect:(a)=> a.seated && a.torsoLean<18 && a.kneeAngle<130 && a.armPump>=1,
+    checks:[
+      {id:"upright",label:"Upright trunk", read:a=>a.torsoLean, target:0, ok:12, bad:30, tip:"Keep the trunk upright, hips over knees."},
+      {id:"pull",label:"Arms pull back", read:a=>a.armRaise, kind:"min", min:15, tip:"Draw the arms straight back, opening the chest."},
+      {id:"neck",label:"Neck long", read:a=>a.shoulderWrist, target:0, ok:20, bad:50, tip:"Keep the neck long as the chest opens."},
+    ],
+    tipGood:"Upright, chest open, arms drawing straight back from the back.",
+  },
+  thighstretch: {
+    name:"THIGH STRETCH", sub:"kneeling · side", conf:"med",
+    phases:["set","hinge","hold","return"],
+    detect:(a)=> a.seated && a.kneeAngle<120 && a.torsoLean>10 && a.armRaise<15,
+    checks:[
+      {id:"line",label:"Knee-hip-shoulder line", read:a=>a.plankBend, target:0, ok:10, bad:28, tip:"Hinge back as one line from knees to head."},
+      {id:"neutral",label:"Neutral spine", read:a=>a.spineExt, target:0, ok:12, bad:30, tip:"Don't arch the low back — stay long."},
+      {id:"control",label:"Controlled", read:a=>a.swayV, target:0, ok:10, bad:28, tip:"Control the hinge back and the return."},
+    ],
+    tipGood:"One long line hinging back, neutral spine, controlled.",
+  },
+  snaketwist: {
+    name:"SNAKE & TWIST", sub:"plank · side", conf:"approx",
+    phases:["spiral","press","lift","return"],
+    detect:(a)=> a.plank && a.sym<70,
+    checks:[
+      {id:"spiral",label:"Spiral control", read:a=>a.sym, kind:"min", min:40, tip:"Spiral with control, no collapse."},
+      {id:"shoulders",label:"Shoulder stability", read:a=>a.shoulderWrist, target:0, ok:20, bad:55, tip:"Keep the supporting shoulder stable."},
+      {id:"core",label:"Core drives", read:a=>a.hipPike, target:0, ok:14, bad:40, tip:"Drive the movement from the core."},
+    ],
+    tipGood:"Controlled spiral, stable shoulders, core-driven.",
+  },
+  corkscrew: {
+    name:"CORKSCREW / TICK TOCK", sub:"supine · side", conf:"approx",
+    phases:["lift","circle","over","return"],
+    detect:(a)=> a.lying && a.inverted && a.sym<75 && a.legAngle>55,
+    checks:[
+      {id:"legs",label:"Legs long", read:a=>a.kneeAngle, target:175, ok:16, bad:42, tip:"Keep the legs long and together through the circle."},
+      {id:"even",label:"Even circle", read:a=>a.sym, kind:"min", min:50, tip:"Circle evenly left and right."},
+      {id:"control",label:"Controlled", read:a=>a.pelvisMove, target:0, ok:10, bad:28, tip:"Control the circle from the core, no swinging."},
+    ],
+    tipGood:"Long legs, even controlled circles from the core.",
+  },
+  controlbalance: {
+    name:"CONTROL BALANCE", sub:"supine · side", conf:"approx",
+    phases:["lift","split","switch","return"],
+    detect:(a)=> a.lying && a.inverted && a.sym<70 && a.kneeAngle>150,
+    checks:[
+      {id:"split",label:"Split reach", read:a=>a.legAngle, target:80, ok:18, bad:45, tip:"Reach one leg to the ceiling, one away."},
+      {id:"straight",label:"Legs straight", read:a=>a.kneeAngle, target:178, ok:14, bad:38, tip:"Keep both legs straight."},
+      {id:"stable",label:"Stable base", read:a=>a.pelvisMove, target:0, ok:10, bad:28, tip:"Keep the base stable, no rolling."},
+    ],
+    tipGood:"Long split reach, legs straight, stable through the base.",
+  },
+
+  // ---------- FINISHERS ----------
+  kneestretch: {
+    name:"KNEE STRETCH", sub:"kneeling · side", conf:"med",
+    phases:["set","press","hold","return"],
+    detect:(a)=> a.plank===false && a.seated && a.kneeAngle<110 && a.kneeMoving && a.torsoLean<40 && a.legAngle<25,
+    checks:[
+      {id:"curve",label:"Spine shape", read:a=>a.spineExt, kind:"range", min:0, max:40, tip:"Hold your round or arched shape as you press."},
+      {id:"press",label:"Press from abs", read:a=>a.pelvisMove, kind:"min", min:4, tip:"Press the carriage with small controlled moves."},
+      {id:"shoulders",label:"Shoulders o/ wrists", read:a=>a.shoulderWrist, target:0, ok:18, bad:48, tip:"Keep the shoulders over the wrists."},
+      {id:"steady",label:"No hip swing", read:a=>a.swayV, target:0, ok:10, bad:28, tip:"No swinging — keep the hips steady."},
+    ],
+    tipGood:"Held spine shape, pressing from the abs, no hip swing.",
+  },
+  running: {
+    name:"RUNNING", sub:"supine · side", conf:"med",
+    phases:["lower","lift","switch","flow"],
+    detect:(a)=> a.lying && a.kneeMoving && a.sym<78 && a.legAngle>15 && a.legAngle<45 && !a.curlUp,
+    checks:[
+      {id:"level",label:"Pelvis level", read:a=>a.pelvisTilt, target:0, ok:8, bad:22, tip:"Keep the pelvis level and still as the heels alternate."},
+      {id:"tempo",label:"Even tempo", read:a=>a.sym, kind:"min", min:40, tip:"Even rhythm, alternating heels smoothly."},
+      {id:"track",label:"Knees track", read:a=>a.kneeValgus, target:0, ok:6, bad:16, tip:"Track the knees over the toes."},
+    ],
+    tipGood:"Level pelvis, even tempo, knees tracking the toes.",
+  },
+  pelviclift: {
+    name:"PELVIC LIFT", sub:"supine · side", conf:"med",
+    phases:["set","lift","press","roll"],
+    detect:(a)=> a.lying && a.inverted===false && a.spineExt>8 && a.legAngle<30 && a.kneeAngle<140,
+    checks:[
+      {id:"artic",label:"Spine articulates", read:a=>a.spineExt, kind:"min", min:8, tip:"Roll the hips up, articulating the spine."},
+      {id:"stable",label:"Stable pelvis", read:a=>a.pelvisMove, target:0, ok:8, bad:24, tip:"Press the carriage keeping the pelvis stable."},
+      {id:"shoulders",label:"Shoulders grounded", read:a=>a.shoulderWrist, target:0, ok:20, bad:55, tip:"Keep the shoulders grounded."},
+    ],
+    tipGood:"Hips lifting with spinal articulation, pelvis stable, shoulders down.",
   },
 };
 
@@ -226,8 +462,25 @@ function features(lm){
   const pelvisMove = (Math.max(...pelvisXHist)-Math.min(...pelvisXHist))*140;
   const swayV = pelvisMove;
 
+  // ---- extra signals for the fuller repertoire ----
+  // prone (face-down): nose below shoulders in image AND body horizontal (chest toward carriage)
+  const prone = bodyHoriz && (nose.y > sh.y) && (wr.y > sh.y);
+  // spine extension angle: how much shoulders lift above the hip line (back-extension moves, prone)
+  const spineExt = Math.max(0,(hip.y - sh.y))*180; // bigger = more chest lift
+  // inversion: hips above shoulders (overhead / semi-circle / control balance)
+  const inverted = hip.y < sh.y - 0.06;
+  // arm elevation vs torso: shoulder-? angle of upper arm above horizontal
+  const armRaise = 90 - Math.min(90, Math.abs(lineAngle(sh,wr)));
+  // seated upright torso lean from vertical (short box, teaser)
+  const torsoLean = Math.abs(90 - torsoHoriz); // 0=vertical
+  // left/right symmetry of knees & ankles (balance/symmetry checks)
+  const sym = 100 - Math.min(100, (Math.abs(knL.y-knR.y)+Math.abs(anL.y-anR.y))*200);
+  // hip height relative to a straight plank line (pike/sag for plank family)
+  const hipPike = ptLineDev(hip, sh, an)*160;
+
   return {torsoHoriz,lying,seated,kneeAngle,legAngle,trunkThigh,elbowAngle,plank,plankBend,
           shoulderWrist,curlHeight,curlUp,pelvisTilt,kneeValgus,kneeMoving,armPump,pelvisMove,swayV,
+          prone,spineExt,inverted,armRaise,torsoLean,sym,hipPike,
           vis:(shL.visibility+hipL.visibility+knL.visibility)/3};
 }
 function ptLineDev(p,a,b){ // perpendicular distance point p to line ab, normalized
@@ -280,7 +533,9 @@ let lastMoveKey=null;
 function renderDash(moveKey,a,sc){
   const m=MOVES[moveKey];
   if(moveKey!==lastMoveKey){
-    $('exName').textContent=m.name; $('exSub').textContent=m.sub;
+    $('exName').textContent=m.name;
+    const confTxt = m.conf==="high" ? "" : m.conf==="med" ? "  · detection: fair" : "  · detection: approx";
+    $('exSub').textContent=m.sub+confTxt;
     const ph=$('phases'); ph.innerHTML='';
     m.phases.forEach(p=>{const d=document.createElement('div');d.className='phase';d.textContent=p;ph.appendChild(d);});
     lastMoveKey=moveKey;
