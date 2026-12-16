@@ -130,10 +130,10 @@ const MOVES = {
   coordination: {
     name:"COORDINATION", sub:"supine · top-down", conf:"med",
     phases:["curl","open","close","bend"],
-    detect:(a)=> a.lying && a.curlUp && a.kneeMoving && a.legAngle>=40 && a.legAngle<70,
+    detect:(a)=> a.lying && a.curlUp && a.kneeMoving && a.legAngle<40 && a.armPump<3,
     checks:[
       {id:"curl",label:"Curl held", read:a=>a.curlHeight, kind:"min", min:0.08, tip:"Hold the curl — don't drop the chest on the open."},
-      {id:"legAngle",label:"Legs ~45°", read:a=>a.legAngle, target:45, ok:12, bad:30, tip:"Reach the legs long on the diagonal."},
+      {id:"legAngle",label:"Legs low diagonal", read:a=>a.legAngle, target:20, ok:14, bad:35, tip:"Reach the legs long on a low diagonal."},
       {id:"width",label:"Open in frame", read:a=>a.sym, kind:"min", min:70, tip:"Open the legs no wider than the reformer frame."},
       {id:"core",label:"Core steady", read:a=>a.pelvisTilt, target:0, ok:8, bad:20, tip:"Keep the ribs down and powerhouse engaged."},
     ],
@@ -144,7 +144,7 @@ const MOVES = {
     phases:["lift","pump","breathe","hold"],
     detect:(a)=> a.lying && a.curlUp && a.legAngle<55 && !a.plank && a.armPump>=3,
     checks:[
-      {id:"legs", label:"Legs 45°", read:a=>a.legAngle, target:45, ok:10, bad:28, tip:"Reach legs to 45° — lift higher if your back strains."},
+      {id:"legs", label:"Legs low diagonal", read:a=>a.legAngle, target:15, ok:12, bad:35, tip:"Reach legs long on a low diagonal — lift higher if your back strains."},
       {id:"curl", label:"Chest curl", read:a=>a.curlHeight, kind:"min", min:0.10, tip:"Curl head & chest up — gaze to your navel."},
       {id:"ribs", label:"Ribs down", read:a=>a.pelvisTilt, target:0, ok:7, bad:18, tip:"Knit the ribs down, keep the low back supported."},
       {id:"pump", label:"Arm pump", read:a=>a.armPump, kind:"min", min:4, tip:"Pump the arms from the back, long and straight."},
@@ -181,7 +181,7 @@ const MOVES = {
     phases:["set","extend","hold","lower"],
     detect:(a)=> a.prone && a.spineExt>18 && a.legAngle<25,
     checks:[
-      {id:"ext",label:"Spine extension", read:a=>a.spineExt, target:30, ok:14, bad:40, tip:"Lift the chest into a long back extension."},
+      {id:"ext",label:"Spine extension", read:a=>a.spineExt, target:20, ok:12, bad:36, tip:"Lift the chest into a long back extension."},
       {id:"neck",label:"Neck in line", read:a=>a.shoulderWrist, target:0, ok:22, bad:55, tip:"Keep the neck long, gaze down not up."},
       {id:"legs",label:"Legs lengthened", read:a=>a.kneeAngle, target:175, ok:14, bad:40, tip:"Legs together and long, pubic bone pressing down."},
     ],
@@ -216,7 +216,7 @@ const MOVES = {
     detect:(a)=> a.seated && a.legAngle>25 && a.legAngle<70 && a.trunkThigh<120 && !a.kneeMoving,
     checks:[
       {id:"legs", label:"Legs 45°", read:a=>a.legAngle, target:45, ok:10, bad:28, tip:"Float the legs to a clean 45° V."},
-      {id:"vee",  label:"Trunk–thigh ~90°", read:a=>a.trunkThigh, target:90, ok:12, bad:30, tip:"Lean the trunk back so trunk and thighs make a right angle."},
+      {id:"vee",  label:"Trunk–thigh ~75°", read:a=>a.trunkThigh, target:75, ok:12, bad:30, tip:"Lean the trunk back into a tight V with the thighs."},
       {id:"straight",label:"Legs straight", read:a=>a.kneeAngle, target:178, ok:12, bad:35, tip:"Lengthen the legs fully — reach through the toes."},
       {id:"balance",label:"Balanced", read:a=>a.swayV, target:0, ok:6, bad:18, tip:"Balance on the sit bones — stop the rocking."},
     ],
@@ -252,8 +252,8 @@ const MOVES = {
     phases:["set","press","return","hold"],
     detect:(a)=> a.plank && a.hipPike>=22,
     checks:[
-      {id:"pike",label:"Hips high", read:a=>a.hipPike, target:45, ok:18, bad:45, tip:"Lift the hips high into a flat-back pike."},
-      {id:"flat",label:"Flat back", read:a=>a.spineExt, target:0, ok:14, bad:34, tip:"Keep the back flat, not rounded or arched."},
+      {id:"pike",label:"Hips high", read:a=>a.hipPike, target:60, ok:18, bad:45, tip:"Lift the hips high into a deep pike."},
+      {id:"vee",label:"Trunk–thigh ~80°", read:a=>a.trunkThigh, target:80, ok:16, bad:40, tip:"Fold deep — thighs toward the torso."},
       {id:"heels",label:"Heels down", read:a=>a.kneeAngle, target:178, ok:14, bad:40, tip:"Press the heels down, legs long."},
       {id:"core",label:"Press from core", read:a=>a.pelvisMove, target:0, ok:8, bad:24, tip:"Drive the carriage from the core, not the legs."},
     ],
