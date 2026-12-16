@@ -49,6 +49,20 @@
     border-radius:11px;padding:9px 12px;font-size:13px;font-weight:700;text-align:center;color:#fff;background:var(--rose)}
   .tip.good{background:var(--good)}
 
+  .calibbtn{position:absolute;right:10px;bottom:calc(env(safe-area-inset-bottom) + 42px);z-index:5;pointer-events:auto;
+    background:rgba(246,243,235,.92);color:var(--ink);border:none;border-radius:16px;padding:7px 13px;font-size:12px;font-weight:800;cursor:pointer}
+  .calibbanner{position:absolute;left:10px;right:10px;bottom:calc(env(safe-area-inset-bottom) + 118px);z-index:6;
+    background:var(--teal);color:#fff;border-radius:11px;padding:9px 12px;text-align:center}
+  .calibbanner b{font-size:13px;font-weight:800}
+  .calibbar{height:6px;background:rgba(255,255,255,.3);border-radius:3px;margin-top:6px;overflow:hidden}
+  .calibbar span{display:block;height:100%;width:0;background:#fff;border-radius:3px;transition:width .1s}
+  .personal{display:inline-block;margin-left:5px;font-size:9px;font-weight:800;color:#fff;background:var(--teal);border-radius:5px;padding:1px 5px;vertical-align:middle}
+  .improvebox{position:absolute;left:10px;right:10px;bottom:calc(env(safe-area-inset-bottom) + 118px);z-index:7;pointer-events:auto;
+    background:var(--good);color:#fff;border-radius:11px;padding:10px 12px}
+  .improvebox #improveMsg{font-size:13px;font-weight:700;line-height:1.3}
+  .improverow{display:flex;gap:8px;margin-top:8px}
+  .improverow button{flex:1;border:none;border-radius:9px;padding:8px;font-size:12px;font-weight:800;cursor:pointer;background:#fff;color:var(--sage-d)}
+  .improverow button.ghost2{background:rgba(255,255,255,.2);color:#fff}
   .brand{position:absolute;left:12px;bottom:calc(env(safe-area-inset-bottom) + 14px);font-weight:800;font-size:15px;color:#fff;text-shadow:0 1px 3px rgba(0,0,0,.6)}
   .brand span{font-weight:600;font-size:11px;opacity:.8}
   .reps{position:absolute;right:12px;bottom:calc(env(safe-area-inset-bottom) + 14px);font-size:12px;font-weight:800;color:#fff;text-shadow:0 1px 3px rgba(0,0,0,.6)}
@@ -84,6 +98,12 @@
     <div class="tip" id="tip">Get into frame — stand side-on to the camera.</div>
     <div class="brand">elemental <span>live coach</span></div>
     <div class="reps" id="reps"></div>
+    <button class="calibbtn" id="calibBtn">⟳ Calibrate this move</button>
+    <div class="calibbanner hide" id="calibBanner"><b id="calibMsg">Hold your best shape…</b><div class="calibbar"><span id="calibFill"></span></div></div>
+    <div class="improvebox hide" id="improveBox">
+      <div id="improveMsg"></div>
+      <div class="improverow"><button id="improveYes">Update</button><button id="improveNo" class="ghost2">Not now</button></div>
+    </div>
   </div>
 
   <!-- start screen -->
@@ -91,7 +111,7 @@
     <h1><span class="g">Elemental</span><br>Live Reformer Coach</h1>
     <p>Point your phone at yourself side-on, cast the screen to your monitor, and get a live form score on every move.</p>
     <button class="btn" id="startBtn">Start camera</button>
-    <p style="font-size:12px;opacity:.7">Auto-detects 24 classical reformer moves. Everything runs on your device — nothing is uploaded.</p>
+    <p style="font-size:12px;opacity:.7">Auto-detects 40 classical reformer moves. Tap "Calibrate" on any move to score against your own range — built for every body and ability. Everything runs on your device; nothing is uploaded.</p>
     <div class="err hide" id="errBox"></div>
   </div>
 
@@ -121,7 +141,7 @@ const MOVES = {
     phases:["lift","over","lower","return"],
     detect:(a)=> a.lying && a.inverted && a.legAngle>55,
     checks:[
-      {id:"invert",label:"Hips over head", read:a=>a.legAngle, target:85, ok:15, bad:40, tip:"Send the thighs to the sky, hips lifting over."},
+      {id:"invert",label:"Hips over head", read:a=>a.legAngle, target:55, ok:22, bad:45, tip:"Send the thighs up and over, hips lifting."},
       {id:"legsLong",label:"Legs long", read:a=>a.kneeAngle, target:178, ok:14, bad:40, tip:"Keep the legs straight and together."},
       {id:"control",label:"Controlled", read:a=>a.pelvisMove, target:0, ok:6, bad:20, tip:"Lower with control, vertebra by vertebra."},
     ],
@@ -144,7 +164,7 @@ const MOVES = {
     phases:["lift","pump","breathe","hold"],
     detect:(a)=> a.lying && a.curlUp && a.legAngle<55 && !a.plank && a.armPump>=3,
     checks:[
-      {id:"legs", label:"Legs low diagonal", read:a=>a.legAngle, target:15, ok:12, bad:35, tip:"Reach legs long on a low diagonal — lift higher if your back strains."},
+      {id:"legs", label:"Legs lifted", read:a=>a.legAngle, kind:"range", min:15, max:55, tip:"Straight legs on a low diagonal, or tabletop to regress — both fine."},
       {id:"curl", label:"Chest curl", read:a=>a.curlHeight, kind:"min", min:0.10, tip:"Curl head & chest up — gaze to your navel."},
       {id:"ribs", label:"Ribs down", read:a=>a.pelvisTilt, target:0, ok:7, bad:18, tip:"Knit the ribs down, keep the low back supported."},
       {id:"pump", label:"Arm pump", read:a=>a.armPump, kind:"min", min:4, tip:"Pump the arms from the back, long and straight."},
@@ -156,7 +176,7 @@ const MOVES = {
     phases:["set","press","hold","return"],
     detect:(a)=> a.lying && a.kneeMoving && !a.plank && !a.curlUp && a.legAngle<40,
     checks:[
-      {id:"knee", label:"Knee bend", read:a=>a.kneeAngle, kind:"range", min:85, max:178, tip:"Bend knees to 90°, then press to nearly straight."},
+      {id:"knee", label:"Knee bend", read:a=>a.kneeAngle, kind:"range", min:70, max:178, tip:"Bend knees to ~75°, then press to nearly straight."},
       {id:"spine",label:"Neutral spine", read:a=>a.pelvisTilt, target:0, ok:6, bad:16, tip:"Keep a small gap under your low back — stay neutral."},
       {id:"track",label:"Knees track", read:a=>a.kneeValgus, target:0, ok:5, bad:15, tip:"Track knees over your toes, don't let them fall in."},
       {id:"still",label:"Pelvis still", read:a=>a.pelvisMove, target:0, ok:4, bad:14, tip:"Move the carriage without rocking your pelvis."},
@@ -181,7 +201,7 @@ const MOVES = {
     phases:["set","extend","hold","lower"],
     detect:(a)=> a.prone && a.spineExt>18 && a.legAngle<25,
     checks:[
-      {id:"ext",label:"Spine extension", read:a=>a.spineExt, target:20, ok:12, bad:36, tip:"Lift the chest into a long back extension."},
+      {id:"ext",label:"Spine extension", read:a=>a.spineExt, kind:"range", min:18, max:38, tip:"Lift the chest into a long back extension."},
       {id:"neck",label:"Neck in line", read:a=>a.shoulderWrist, target:0, ok:22, bad:55, tip:"Keep the neck long, gaze down not up."},
       {id:"legs",label:"Legs lengthened", read:a=>a.kneeAngle, target:175, ok:14, bad:40, tip:"Legs together and long, pubic bone pressing down."},
     ],
@@ -216,7 +236,7 @@ const MOVES = {
     detect:(a)=> a.seated && a.legAngle>25 && a.legAngle<70 && a.trunkThigh<120 && !a.kneeMoving,
     checks:[
       {id:"legs", label:"Legs 45°", read:a=>a.legAngle, target:45, ok:10, bad:28, tip:"Float the legs to a clean 45° V."},
-      {id:"vee",  label:"Trunk–thigh ~75°", read:a=>a.trunkThigh, target:75, ok:12, bad:30, tip:"Lean the trunk back into a tight V with the thighs."},
+      {id:"vee",  label:"Trunk–thigh V", read:a=>a.trunkThigh, kind:"range", min:72, max:92, tip:"Lean the trunk back into a tight V with the thighs."},
       {id:"straight",label:"Legs straight", read:a=>a.kneeAngle, target:178, ok:12, bad:35, tip:"Lengthen the legs fully — reach through the toes."},
       {id:"balance",label:"Balanced", read:a=>a.swayV, target:0, ok:6, bad:18, tip:"Balance on the sit bones — stop the rocking."},
     ],
@@ -252,7 +272,7 @@ const MOVES = {
     phases:["set","press","return","hold"],
     detect:(a)=> a.plank && a.hipPike>=22,
     checks:[
-      {id:"pike",label:"Hips high", read:a=>a.hipPike, target:60, ok:18, bad:45, tip:"Lift the hips high into a deep pike."},
+      {id:"pike",label:"Hips high", read:a=>a.hipPike, kind:"range", min:48, max:68, tip:"Lift the hips high into a deep pike."},
       {id:"vee",label:"Trunk–thigh ~80°", read:a=>a.trunkThigh, target:80, ok:16, bad:40, tip:"Fold deep — thighs toward the torso."},
       {id:"heels",label:"Heels down", read:a=>a.kneeAngle, target:178, ok:14, bad:40, tip:"Press the heels down, legs long."},
       {id:"core",label:"Press from core", read:a=>a.pelvisMove, target:0, ok:8, bad:24, tip:"Drive the carriage from the core, not the legs."},
@@ -396,6 +416,185 @@ const MOVES = {
     ],
     tipGood:"Hips lifting with spinal articulation, pelvis stable, shoulders down.",
   },
+
+  // ---------- ADDED FROM INSTRUCTOR CLIPS (Pass 2) ----------
+  feetinstraps: {
+    name:"FEET IN STRAPS — LEG LIFTS", sub:"supine · straps · side", conf:"med",
+    phases:["set","lower","lift","hold"],
+    detect:(a)=> a.lying && !a.curlUp && a.kneeMoving===false && a.legAngle>55 && a.kneeAngle>150,
+    checks:[
+      {id:"vertical",label:"Legs lift high", read:a=>a.legAngle, target:85, ok:15, bad:40, tip:"Lift the legs toward vertical, lower with control."},
+      {id:"straight",label:"Legs straight", read:a=>a.kneeAngle, target:175, ok:12, bad:35, tip:"Keep the legs long and straight."},
+      {id:"neutral",label:"Spine neutral", read:a=>a.pelvisTilt, target:0, ok:8, bad:20, tip:"Keep the pelvis anchored, low back quiet."},
+    ],
+    tipGood:"Legs lifting high and straight, pelvis anchored, spine neutral.",
+  },
+  bendstretch: {
+    name:"FEET IN STRAPS — BEND & STRETCH", sub:"supine · straps · side", conf:"med",
+    phases:["bend","stretch","hold","return"],
+    detect:(a)=> a.lying && !a.curlUp && a.kneeMoving && a.legAngle>=15 && a.legAngle<55 && a.inverted===false,
+    checks:[
+      {id:"knee",label:"Bend & press", read:a=>a.kneeAngle, kind:"range", min:85, max:172, tip:"Bend knees to ~90°, press to nearly straight."},
+      {id:"legs",label:"Legs on diagonal", read:a=>a.legAngle, target:25, ok:14, bad:35, tip:"Keep the legs on a steady diagonal."},
+      {id:"pelvis",label:"Pelvis still", read:a=>a.pelvisMove, target:0, ok:8, bad:22, tip:"Move from the hips, pelvis quiet."},
+    ],
+    tipGood:"Clean bend and stretch, pelvis still, legs on a steady line.",
+  },
+  rollback: {
+    name:"ROLL-BACK WITH STRAPS", sub:"seated · side", conf:"med",
+    phases:["sit","roll","hold","return"],
+    detect:(a)=> a.seated && a.legAngle<15 && a.kneeAngle>150 && a.spineExt<0 && a.trunkThigh>110 && a.trunkThigh<160,
+    checks:[
+      {id:"ccurve",label:"C-curve roll-back", read:a=>Math.abs(a.pelvisTilt), target:35, ok:15, bad:40, tip:"Roll back through a deep C-curve, pull from the back."},
+      {id:"legs",label:"Legs long", read:a=>a.kneeAngle, target:175, ok:12, bad:35, tip:"Keep the legs long and anchored."},
+      {id:"control",label:"Controlled", read:a=>a.swayV, target:0, ok:10, bad:28, tip:"Control the roll back and the return."},
+    ],
+    tipGood:"Deep C-curve, legs anchored, pulling from the back with control.",
+  },
+  downstretch: {
+    name:"DOWN STRETCH", sub:"kneeling · side", conf:"med",
+    phases:["set","press","lift","return"],
+    detect:(a)=> a.plank && a.kneeAngle<120 && a.spineExt>12 && a.hipPike<20,
+    checks:[
+      {id:"ext",label:"Chest lifts", read:a=>a.spineExt, target:25, ok:14, bad:38, tip:"Press the hips forward, lift the chest into extension."},
+      {id:"shoulders",label:"Shoulders o/ hands", read:a=>a.shoulderWrist, target:0, ok:18, bad:48, tip:"Keep the shoulders stacked, chest open."},
+      {id:"hips",label:"Hips forward", read:a=>a.trunkThigh, target:155, ok:18, bad:45, tip:"Drive the hips forward, long through the front body."},
+    ],
+    tipGood:"Hips forward, chest lifted into a long extension, shoulders stacked.",
+  },
+  upstretch: {
+    name:"UP STRETCH", sub:"pike · side", conf:"med",
+    phases:["pike","press","return","hold"],
+    detect:(a)=> a.plank && a.hipPike>=25 && a.hipPike<55 && a.spineExt>12,
+    checks:[
+      {id:"pike",label:"Pike high", read:a=>a.hipPike, target:50, ok:18, bad:42, tip:"Lift into a rounded pike, then press to plank."},
+      {id:"round",label:"Rounded back", read:a=>a.spineExt, target:25, ok:14, bad:38, tip:"Round the upper back at the top of the pike."},
+      {id:"control",label:"Press to plank", read:a=>a.pelvisMove, target:0, ok:10, bad:26, tip:"Press out to a straight plank with control."},
+    ],
+    tipGood:"Rounded pike up, controlled press to a long plank.",
+  },
+  catcow: {
+    name:"KNEELING CAT-COW", sub:"kneeling · side", conf:"approx",
+    phases:["cat","cow","flow"],
+    detect:(a)=> a.plank && a.kneeAngle<90 && a.legAngle<12 && a.trunkThigh<90,
+    checks:[
+      {id:"flex",label:"Spine mobilizes", read:a=>a.spineExt, kind:"range", min:5, max:40, tip:"Round into Cat, arch into Cow — move through the whole spine."},
+      {id:"stable",label:"Hips steady", read:a=>a.pelvisMove, target:0, ok:10, bad:28, tip:"Keep the hips over the knees, move from the spine."},
+    ],
+    tipGood:"Full spinal wave, Cat to Cow, hips steady over the knees.",
+  },
+
+  // ---------- ADDED FROM INSTRUCTOR CLIPS (Pass 3) ----------
+  tendonstretch: {
+    name:"TENDON STRETCH", sub:"deep pike · side", conf:"med",
+    phases:["pike","press","lift","return"],
+    detect:(a)=> a.plank && a.hipPike>=68,
+    checks:[
+      {id:"pike",label:"Deep pike", read:a=>a.hipPike, target:75, ok:16, bad:40, tip:"Lift the hips into the deepest pike — heels drop under the bar."},
+      {id:"round",label:"Rounded back", read:a=>a.spineExt, target:45, ok:18, bad:45, tip:"Round through the upper back at the top."},
+      {id:"legs",label:"Legs long", read:a=>a.kneeAngle, target:178, ok:12, bad:35, tip:"Keep the legs straight, press from the core."},
+    ],
+    tipGood:"Deepest pike, rounded back, legs long — controlled press.",
+  },
+  breaststroke: {
+    name:"BREASTSTROKE", sub:"prone · side", conf:"med",
+    phases:["reach","lift","circle","return"],
+    detect:(a)=> a.prone && a.spineExt>18 && a.armPump>=1,
+    checks:[
+      {id:"ext",label:"Chest lifts", read:a=>a.spineExt, target:30, ok:14, bad:40, tip:"Reach the arms overhead and lift the chest into extension."},
+      {id:"legs",label:"Legs long", read:a=>a.kneeAngle, target:178, ok:14, bad:40, tip:"Keep the legs long and together."},
+      {id:"neck",label:"Neck in line", read:a=>a.shoulderWrist, target:0, ok:22, bad:55, tip:"Keep the neck long, gaze down."},
+    ],
+    tipGood:"Overhead reach into a lifted chest, legs long, neck in line.",
+  },
+  hamstringcurls: {
+    name:"HAMSTRING CURLS", sub:"prone · side", conf:"med",
+    phases:["set","curl","hold","return"],
+    detect:(a)=> a.prone && a.kneeAngle<110 && a.kneeMoving,
+    checks:[
+      {id:"curl",label:"Knees curl in", read:a=>a.kneeAngle, target:85, ok:18, bad:45, tip:"Curl the heels toward the seat."},
+      {id:"flat",label:"Body stays long", read:a=>a.trunkThigh, target:175, ok:14, bad:40, tip:"Keep the torso and thighs one long line on the box."},
+      {id:"neutral",label:"Spine neutral", read:a=>a.spineExt, target:0, ok:12, bad:30, tip:"Keep the spine neutral — curl from the hamstrings."},
+    ],
+    tipGood:"Clean hamstring curl, body long, spine neutral.",
+  },
+  longbackstretch: {
+    name:"LONG BACK STRETCH", sub:"reverse plank · side", conf:"approx",
+    phases:["lift","dip","press","return"],
+    detect:(a)=> a.plank && a.elbowAngle<150 && a.kneeAngle>150 && a.hipPike<20 && a.spineExt<10,
+    checks:[
+      {id:"line",label:"Reverse plank line", read:a=>a.hipPike, target:0, ok:12, bad:35, tip:"Keep the body one long line, chest open."},
+      {id:"dip",label:"Controlled elbow dip", read:a=>a.elbowAngle, kind:"range", min:110, max:178, tip:"Dip and press with controlled elbows."},
+      {id:"legs",label:"Legs long", read:a=>a.kneeAngle, target:178, ok:14, bad:40, tip:"Keep the legs long and together."},
+    ],
+    tipGood:"Long reverse-plank line, controlled dip, legs long.",
+  },
+  grasshopper: {
+    name:"GRASSHOPPER", sub:"prone · side", conf:"approx",
+    phases:["lift","beat","press","return"],
+    detect:(a)=> a.prone && a.legAngle>22 && a.spineExt>12 && a.spineExt<30,
+    checks:[
+      {id:"lift",label:"Legs lift & beat", read:a=>a.legAngle, target:35, ok:16, bad:40, tip:"Lift the legs and beat them together behind you."},
+      {id:"ext",label:"Chest lifted", read:a=>a.spineExt, target:20, ok:12, bad:34, tip:"Keep the chest lifted in extension."},
+      {id:"legs",label:"Legs long", read:a=>a.kneeAngle, target:175, ok:16, bad:42, tip:"Reach the legs long as they beat."},
+    ],
+    tipGood:"Legs lifted and beating, chest in extension, legs long.",
+  },
+  rocking: {
+    name:"ROCKING", sub:"prone · side", conf:"med",
+    phases:["set","lift","rock","hold"],
+    detect:(a)=> a.prone && a.kneeAngle<100 && a.spineExt>30,
+    checks:[
+      {id:"bow",label:"Bow shape", read:a=>a.spineExt, target:45, ok:16, bad:42, tip:"Lift chest and thighs into a bow, grab the ankles."},
+      {id:"knees",label:"Knees bent", read:a=>a.kneeAngle, target:80, ok:18, bad:45, tip:"Bend the knees, reach the feet back and up."},
+      {id:"lift",label:"Thighs lift", read:a=>a.trunkThigh, target:135, ok:18, bad:45, tip:"Lift the thighs off the box, open the front body."},
+    ],
+    tipGood:"Strong bow — chest and thighs lifted, knees bent, front body open.",
+  },
+  swimming: {
+    name:"SWIMMING", sub:"prone · side", conf:"approx",
+    phases:["lift","flutter","hold","flow"],
+    detect:(a)=> a.prone && a.spineExt>8 && a.spineExt<=18 && a.legAngle<15,
+    checks:[
+      {id:"ext",label:"Chest & legs lift", read:a=>a.spineExt, target:15, ok:12, bad:32, tip:"Lift opposite arm and leg, flutter from a long spine."},
+      {id:"long",label:"Long limbs", read:a=>a.kneeAngle, target:175, ok:16, bad:42, tip:"Reach the arms and legs long as they flutter."},
+      {id:"steady",label:"Steady torso", read:a=>a.pelvisMove, target:0, ok:10, bad:28, tip:"Keep the torso steady, move from the limbs."},
+    ],
+    tipGood:"Long spine, opposite arm and leg fluttering, torso steady.",
+  },
+  longspine: {
+    name:"LONG SPINE MASSAGE", sub:"supine · straps · side", conf:"med",
+    phases:["reach","lift","roll","return"],
+    detect:(a)=> a.lying && a.inverted && a.legAngle>55 && a.legAngle<=90 && a.kneeAngle>160,
+    checks:[
+      {id:"lift",label:"Legs lift high", read:a=>a.legAngle, target:75, ok:18, bad:42, tip:"Lift the legs overhead, roll up through the spine."},
+      {id:"roll",label:"Articulate down", read:a=>a.pelvisMove, kind:"min", min:4, tip:"Roll down one vertebra at a time, legs stay long."},
+      {id:"legs",label:"Legs straight", read:a=>a.kneeAngle, target:178, ok:14, bad:40, tip:"Keep the legs long and straight."},
+    ],
+    tipGood:"Legs high and long, rolling down through the spine with control.",
+  },
+  highbridge: {
+    name:"HIGH BRIDGE", sub:"wheel · side", conf:"approx",
+    phases:["set","press","hold","lower"],
+    detect:(a)=> a.inverted && a.spineExt>50 && a.kneeAngle<140,
+    checks:[
+      {id:"arch",label:"Deep backbend", read:a=>a.spineExt, target:65, ok:18, bad:45, tip:"Press into a deep even arch through the whole spine."},
+      {id:"arms",label:"Arms press long", read:a=>a.elbowAngle, target:175, ok:14, bad:40, tip:"Press the arms long, shoulders open."},
+      {id:"even",label:"Even arch", read:a=>a.pelvisMove, target:0, ok:12, bad:30, tip:"Keep the arch even — lift from the whole spine, not just the low back."},
+    ],
+    tipGood:"Deep even backbend, arms pressing long, whole spine lifting.",
+  },
+  tree: {
+    name:"SHORT BOX — TREE", sub:"seated · side", conf:"med",
+    phases:["set","extend","roll","return"],
+    detect:(a)=> a.seated && a.legAngle>60 && a.kneeAngle>160 && a.torsoLean>15,
+    checks:[
+      {id:"leg",label:"Working leg high", read:a=>a.legAngle, target:85, ok:16, bad:40, tip:"Extend the working leg to vertical, climb the leg."},
+      {id:"straight",label:"Leg straight", read:a=>a.kneeAngle, target:178, ok:12, bad:35, tip:"Keep the working leg long and straight."},
+      {id:"artic",label:"Spine articulates", read:a=>Math.abs(a.pelvisTilt), kind:"min", min:10, tip:"Roll down and up through the spine, anchor leg steady."},
+    ],
+    tipGood:"Working leg long and high, spine articulating, anchor steady.",
+  },
 };
 
 // ---------- angle helpers ----------
@@ -490,11 +689,43 @@ function ptLineDev(p,a,b){ // perpendicular distance point p to line ab, normali
 function zeroCrossings(arr){ if(arr.length<3)return 0; const m=arr.reduce((s,v)=>s+v,0)/arr.length;
   let c=0; for(let i=1;i<arr.length;i++){ if((arr[i-1]-m)*(arr[i]-m)<0)c++; } return c; }
 
-// ---------- scoring ----------
+// ---------- personal calibration (per-user baselines + dated history) ----------
+// profile[key]      = current baseline value for move+check
+// history[key]      = [{v, t}] dated record of every calibration (progress over time)
+// Scoring measures the user against THEIR baseline, not an elite target.
+// Progress: when the user consistently moves TOWARD the research ideal beyond their
+// baseline, the app offers to update it — celebrating improvement, never demanding it.
+let profile = loadJSON('elemental_profile', {});
+let history = loadJSON('elemental_history', {});
+function loadJSON(k,def){ try{ return JSON.parse(localStorage.getItem(k)||'null')||def; }catch(e){ return def; } }
+function saveJSON(k,v){ try{ localStorage.setItem(k, JSON.stringify(v)); }catch(e){} }
+function saveProfile(){ saveJSON('elemental_profile',profile); saveJSON('elemental_history',history); }
+function baselineKey(moveKey,checkId){ return moveKey+'::'+checkId; }
+function getBaseline(moveKey,checkId){ return profile[baselineKey(moveKey,checkId)]; }
+function recordBaseline(moveKey,checkId,val){
+  const k=baselineKey(moveKey,checkId);
+  profile[k]=val;
+  (history[k]=history[k]||[]).push({v:val,t:Date.now()});
+  if(history[k].length>40) history[k]=history[k].slice(-40);
+}
+// Original research ideal for a target check (so we know which way "better" is).
+function idealTarget(moveKey,checkId){
+  const c=(MOVES[moveKey].checks||[]).find(x=>x.id===checkId);
+  return c && c.kind!=="range" && c.kind!=="min" ? c._ideal ?? c.target : null;
+}
+
+function personalize(c, moveKey){
+  if(c.kind==="range" || c.kind==="min") return c;
+  if(c._ideal==null) c._ideal=c.target;        // remember the research ideal once
+  const b = getBaseline(moveKey, c.id);
+  if(b==null) return c;                          // no baseline yet -> research target
+  return { ...c, target:b, ok:Math.max(c.ok, 10), bad:Math.max(c.bad, 30), personal:true };
+}
+
 function scoreCheck(c,a){
   const v=c.read(a);
-  if(c.kind==="range"){ // reward being anywhere across a healthy range of motion (dynamic)
-    const span=c.max-c.min; const inside = v>=c.min-8 && v<=c.max+8;
+  if(c.kind==="range"){
+    const inside = v>=c.min-8 && v<=c.max+8;
     return inside?1:Math.max(0,1-Math.abs(v<c.min?c.min-v:v-c.max)/20);
   }
   if(c.kind==="min"){ return v>=c.min?1:Math.max(0,v/c.min); }
@@ -503,15 +734,118 @@ function scoreCheck(c,a){
   if(off>=c.bad)return 0;
   return 1-(off-c.ok)/(c.bad-c.ok);
 }
-function scoreMove(move,a){
-  // weights: angle accuracy 40, stability 30, control/other 30 (spread across checks)
+function scoreMove(move,a,moveKey){
   let tot=0,wsum=0, results=[];
-  move.checks.forEach((c,i)=>{
+  move.checks.forEach((c0,i)=>{
+    const c=personalize(c0, moveKey);
     const s=scoreCheck(c,a); const w=(i===0?0.4:0.6/(move.checks.length-1));
-    tot+=s*w; wsum+=w; results.push({c,s});
+    tot+=s*w; wsum+=w; results.push({c,s,personal:!!c.personal});
   });
-  return {score:Math.round((tot/wsum)*100), results};
+  return {score:Math.round((tot/wsum)*100), results, personalized:results.some(r=>r.personal)};
 }
+
+// ---------- calibration capture ----------
+// When calibrating, collect each check's live value over a short hold, then store
+// the median as this user's baseline for that move.
+let calib = null; // {moveKey, samples:{checkId:[...]}, until}
+function startCalibration(moveKey){
+  calib = { moveKey, samples:{}, until: performance.now()+4000 };
+}
+function captureCalibration(moveKey, a){
+  if(!calib || calib.moveKey!==moveKey) return;
+  MOVES[moveKey].checks.forEach(c=>{
+    if(c.kind==="range"||c.kind==="min") return;   // these already adapt to the user
+    (calib.samples[c.id]=calib.samples[c.id]||[]).push(c.read(a));
+  });
+  if(performance.now()>calib.until) finishCalibration();
+}
+function finishCalibration(){
+  if(!calib) return;
+  const mk=calib.moveKey;
+  for(const id in calib.samples){
+    const arr=calib.samples[id].slice().sort((x,y)=>x-y);
+    if(arr.length>=5){ recordBaseline(mk, id, Math.round(arr[Math.floor(arr.length/2)])); }
+  }
+  saveProfile();
+  const done=calib.moveKey; calib=null;
+  onCalibrated(done);
+}
+
+// ---------- progress detection ("your range improved") ----------
+// Per move+check, track whether the user's live value is consistently BEYOND their
+// baseline in the direction of the research ideal. If so, offer to update.
+let improveTrack={}; // key -> {count, best}
+let improvePrompt=null; // {moveKey, checkId, from, to} currently offered
+function trackImprovement(moveKey, a){
+  if(calib) return;
+  MOVES[moveKey].checks.forEach(c=>{
+    if(c.kind==="range"||c.kind==="min") return;
+    const b=getBaseline(moveKey,c.id); if(b==null) return;
+    const ideal=idealTarget(moveKey,c.id); if(ideal==null) return;
+    const v=c.read(a);
+    const towardIdeal = ideal<b ? (v < b-4) : (v > b+4); // moved past baseline toward ideal
+    const k=baselineKey(moveKey,c.id);
+    const t=improveTrack[k]=improveTrack[k]||{count:0,best:b};
+    if(towardIdeal){
+      t.count++;
+      t.best = ideal<b ? Math.min(t.best,v) : Math.max(t.best,v);
+      // consistent improvement over ~40 frames -> offer to update
+      if(t.count>40 && !improvePrompt){
+        improvePrompt={moveKey,checkId:c.id,from:b,to:Math.round(t.best),label:c.label,name:MOVES[moveKey].name};
+        showImprovePrompt();
+      }
+    } else { t.count=Math.max(0,t.count-2); }
+  });
+}
+function acceptImprovement(){
+  if(!improvePrompt) return;
+  const p=improvePrompt;
+  recordBaseline(p.moveKey,p.checkId,p.to); saveProfile();
+  improveTrack[baselineKey(p.moveKey,p.checkId)]={count:0,best:p.to};
+  improvePrompt=null; $('improveBox').classList.add('hide');
+  $('tip').className='tip good';
+  $('tip').textContent=`Nice — your ${p.label.toLowerCase()} range improved. Baseline updated.`;
+}
+function dismissImprovement(){
+  if(!improvePrompt) return;
+  improveTrack[baselineKey(improvePrompt.moveKey,improvePrompt.checkId)]={count:0,best:improvePrompt.from};
+  improvePrompt=null; $('improveBox').classList.add('hide');
+}
+function showImprovePrompt(){
+  const p=improvePrompt; const box=$('improveBox');
+  $('improveMsg').innerHTML=`📈 Your <b>${p.label}</b> range improved: ${p.from}° → <b>${p.to}°</b>. Update your baseline?`;
+  box.classList.remove('hide');
+}
+
+// ---------- calibration UI ----------
+let calibTargetMove=null;
+function onCalibrated(mk){
+  $('calibBanner').classList.add('hide');
+  const m=MOVES[mk];
+  $('tip').className='tip good';
+  $('tip').textContent=`Calibrated to you for ${m.name.charAt(0)+m.name.slice(1).toLowerCase()} — now scoring against your own range.`;
+}
+function updateCalibUI(mk){
+  calibTargetMove=mk;
+  const btn=$('calibBtn');
+  const hasBaseline = MOVES[mk].checks.some(c=> getBaseline(mk,c.id)!=null);
+  if(calib && calib.moveKey===mk){
+    const total=4000, left=calib.until-performance.now();
+    const pct=Math.max(0,Math.min(100,(1-left/total)*100));
+    $('calibFill').style.width=pct+'%';
+  }
+  btn.textContent = hasBaseline ? '⟳ Re-calibrate' : '⟳ Calibrate this move';
+}
+$('calibBtn').onclick=function(){
+  if(!calibTargetMove) return;
+  const m=MOVES[calibTargetMove];
+  startCalibration(calibTargetMove);
+  const b=$('calibBanner'); b.classList.remove('hide');
+  $('calibMsg').textContent=`Hold your best ${m.name.charAt(0)+m.name.slice(1).toLowerCase()} shape…`;
+  $('calibFill').style.width='0%';
+};
+$('improveYes').onclick=acceptImprovement;
+$('improveNo').onclick=dismissImprovement;
 
 // ---------- move detection (rule-based) ----------
 function detectMove(a){
@@ -533,7 +867,8 @@ let lastMoveKey=null;
 function renderDash(moveKey,a,sc){
   const m=MOVES[moveKey];
   if(moveKey!==lastMoveKey){
-    $('exName').textContent=m.name;
+    const personalTxt = sc.personalized ? '<span class="personal">YOUR RANGE</span>' : '';
+    $('exName').innerHTML=m.name+personalTxt;
     const confTxt = m.conf==="high" ? "" : m.conf==="med" ? "  · detection: fair" : "  · detection: approx";
     $('exSub').textContent=m.sub+confTxt;
     const ph=$('phases'); ph.innerHTML='';
@@ -597,9 +932,11 @@ async function loop(){
       if(a.vis>0.3){
         const mk=detectMove(a);
         if(mk){
-          const sc=scoreMove(MOVES[mk],a);
-          // crude rep counter: count knee flex cycles / arm pumps etc via phase clock crossing
+          if(calib && calib.moveKey===mk) captureCalibration(mk,a);
+          else trackImprovement(mk,a);
+          const sc=scoreMove(MOVES[mk],a,mk);
           renderDash(mk,a,sc);
+          updateCalibUI(mk);
           $('tip').classList.remove('hide');
         } else {
           $('exName').textContent="DETECTING…"; $('exSub').textContent="get side-on, full body in frame";
