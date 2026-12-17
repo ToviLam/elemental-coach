@@ -79,6 +79,19 @@ body.filemode .lv-stage video,body.filemode .lv-stage canvas{transform:none}
 .ck .sq{width:10px;height:10px;border-radius:3px;flex:0 0 auto}
 .ck .t{flex:1}
 .ck .w{margin-left:auto;font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.05em}
+.ck .pct{font-size:12px;font-weight:800;color:var(--umber);margin-left:4px;min-width:30px;text-align:right}
+.lv-head{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;margin:12px 0 6px}
+.lv-head .name{font-size:17px;font-weight:800;letter-spacing:-.2px;line-height:1.1}
+.lv-head .sub{font-size:11px;color:var(--faint);font-weight:600;margin-top:3px;text-transform:uppercase;letter-spacing:.06em}
+.lv-head .headrt{text-align:right;flex-shrink:0}
+.lv-head .score{font-size:42px;font-weight:800;letter-spacing:-2px;line-height:.85;color:var(--mocha)}
+.lv-head .scorelab{font-size:10px;font-weight:800;color:var(--amber);text-transform:uppercase;letter-spacing:.08em;margin-top:2px}
+.lv-head .personal{display:inline-block;font-size:8.5px;font-weight:800;background:var(--amber-soft);color:#12432B;padding:2px 6px;border-radius:999px;margin-left:6px;vertical-align:middle;letter-spacing:.06em}
+.lv-phases{display:flex;gap:4px;margin-bottom:10px}
+.lv-phases .ph{flex:1;text-align:center;font-size:10px;font-weight:700;padding:5px 2px;border-radius:7px;background:var(--well);color:var(--faint);text-transform:capitalize}
+.lv-phases .ph.on{background:var(--mocha);color:#fff}
+.lv-springsrow{display:flex;align-items:center;gap:6px;margin-top:6px}
+.lv-springsrow .mut{font-size:10.5px;letter-spacing:.06em;text-transform:uppercase;font-weight:700}
 .lv-controls{display:flex;gap:8px;margin-bottom:8px;flex-wrap:wrap}
 .lv-controls button{background:var(--card);border:1.5px solid var(--line);border-radius:999px;padding:8px 14px;font-family:var(--ui);font-size:12.5px;font-weight:700;color:var(--mocha);cursor:pointer}
 #move-veil{position:fixed;inset:0;background:#050605;z-index:40;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:24px}
@@ -162,12 +175,23 @@ body.filemode .lv-stage video,body.filemode .lv-stage canvas{transform:none}
     </div>
   </div>
   <div class="note amber" id="lv-frame" hidden style="margin-top:10px"></div>
-  <div class="row" style="margin:12px 0 8px">
-    <b style="font-size:16px" id="lv-move">Finding you…</b>
-    <select id="lv-springs-sel" class="tag" style="border:0;background:var(--well)" onchange="document.getElementById('lv-springs').textContent=this.value">
-      <option>1R</option><option>1B</option><option>1R 1B</option><option selected>2R 1B</option><option>3R</option>
-    </select><span id="lv-springs" hidden>2R 1B</span>
+  <div class="lv-head">
+    <div style="flex:1;min-width:0">
+      <div class="name" id="lv-move">Finding you…</div>
+      <div class="sub" id="lv-movesub">get side-on, full body in frame</div>
+      <div class="lv-springsrow">
+        <span class="mut">springs</span>
+        <select id="lv-springs-sel" class="tag" style="border:0;background:var(--well)" onchange="document.getElementById('lv-springs').textContent=this.value">
+          <option>1R</option><option>1B</option><option>1R 1B</option><option selected>2R 1B</option><option>3R</option>
+        </select><span id="lv-springs" hidden>2R 1B</span>
+      </div>
+    </div>
+    <div class="headrt">
+      <div class="score" id="lv-score">—</div>
+      <div class="scorelab">form</div>
+    </div>
   </div>
+  <div class="lv-phases" id="lv-phases"></div>
   <p class="voice" style="font-size:19px;color:var(--umber);margin-bottom:12px;min-height:26px" id="lv-cue">"Settle in. Let the carriage come home slowly."</p>
   <div class="lv-m">
     <div class="metric"><div class="k">Control</div><div class="v" id="lv-ctl">–</div></div>
@@ -200,6 +224,7 @@ body.filemode .lv-stage video,body.filemode .lv-stage canvas{transform:none}
   <p class="eyebrow">What Kaia saw</p>
   <h1 class="voice" style="font-style:italic;font-size:28px" id="lr-head">That was a grounded one.</h1>
   <p class="sub" id="lr-sub"></p>
+  <div class="row" style="margin-bottom:10px"><b style="font-size:13px;color:var(--amber);letter-spacing:.08em;text-transform:uppercase">Form score</b><span style="font-size:32px;font-weight:800;letter-spacing:-1.5px;color:var(--mocha)" id="lr-score">—</span></div>
   <div class="grid2" style="margin-bottom:12px" id="lr-metrics"></div>
   <div class="card" id="lr-checks" style="margin-bottom:12px"></div>
   <div class="note forest" id="lr-aff"></div>
@@ -894,10 +919,16 @@ const symOf=d=>Math.max(0,Math.min(1,1-d/30));
 const ten=x=>Math.max(0,Math.min(10,x*10)).toFixed(1);
 function scoreMove(move,a,moveKey){
   const results=[];
-  move.checks.forEach(c0=>{
+  // Overall form score: first check 40%, remaining spread over 60% (original weighting).
+  let tot=0, wsum=0;
+  move.checks.forEach((c0,i)=>{
     const c=personalize(c0, moveKey);
-    results.push({c,s:scoreCheck(c,a),personal:!!c.personal});
+    const s=scoreCheck(c,a);
+    const w=(i===0?0.4:0.6/Math.max(1,move.checks.length-1));
+    tot+=s*w; wsum+=w;
+    results.push({c,s,personal:!!c.personal});
   });
+  const score = Math.round((tot/(wsum||1))*100);
   const all = results.reduce((s,x)=>s+x.s,0)/(results.length||1);
   // A quality meter averages its own checks; if a move has none in that family,
   // fall back to the overall mean so the meter still reads (never a blank "–").
@@ -906,6 +937,7 @@ function scoreMove(move,a,moveKey){
   const symFam=symFamR.length? symFamR.reduce((s,x)=>s+x.s,0)/symFamR.length : null;
   return {
     results,
+    score,
     personalized:results.some(r=>r.personal),
     control:fam('control'),
     stillness:fam('stillness'),
@@ -926,7 +958,11 @@ function summarise(T){
   const fam=f=>{ const r=rows.filter(x=>x.c.fam===f); return r.length? r.reduce((s,x)=>s+x.s,0)/r.length : all; };
   const sym=T.sym/T.n, symFamR=rows.filter(x=>x.c.fam==='symmetry');
   const symFam=symFamR.length? symFamR.reduce((s,x)=>s+x.s,0)/symFamR.length : null;
-  return {m,rows, control:fam('control'), stillness:fam('stillness'), symmetry: symFam==null? sym : (sym+symFam)/2};
+  // Overall form score for the practice: same weighting as the live score.
+  let tot=0,wsum=0;
+  rows.forEach((r,i)=>{ const w=(i===0?0.4:0.6/Math.max(1,rows.length-1)); tot+=r.s*w; wsum+=w; });
+  const score=Math.round((tot/(wsum||1))*100);
+  return {m,rows, score, control:fam('control'), stillness:fam('stillness'), symmetry: symFam==null? sym : (sym+symFam)/2};
 }
 function review(sum){
   const r=sum.rows.slice().sort((a,b)=>b.s-a.s);
@@ -1087,10 +1123,11 @@ function checkRows(el,rows){
   rows.forEach(({c,s})=>{
     const col=s>.75?'var(--forest)':s>.4?'var(--amber)':'var(--terra)';
     const d=document.createElement('div'); d.className='ck';
-    d.innerHTML='<span class="sq"></span><span class="t"></span><span class="w"></span>';
+    d.innerHTML='<span class="sq"></span><span class="t"></span><span class="w"></span><span class="pct"></span>';
     d.querySelector('.sq').style.background=col;
     d.querySelector('.t').textContent=c.label + (c.personal?' · your range':'');
     const w=d.querySelector('.w'); w.textContent=s>.75?'true':s>.4?'adjust':'off'; w.style.color=col;
+    const p=d.querySelector('.pct'); p.textContent=Math.round(s*100); p.style.color=col;
     el.appendChild(d);
   });
 }
@@ -1105,11 +1142,12 @@ function metricTiles(el,tiles){
 /* ===================================================================
    LIVE EYE — screen down, voice up. Camera OR uploaded file.
    =================================================================== */
-const LV={on:false,stream:null,fileURL:null,feat:null,det:null,T:null,ema:{},last:0,
+const LV={on:false,stream:null,fileURL:null,feat:null,det:null,T:null,ema:{},scoreEma:null,last:0,
           offSince:{},said:{},wake:null,startT:0,lastMove:null,srcMode:'camera',raf:0};
-function lvReset(){ LV.feat=makeFeatures(); LV.det=makeDetector(); LV.T=tally(); LV.ema={};
+function lvReset(){ LV.feat=makeFeatures(); LV.det=makeDetector(); LV.T=tally(); LV.ema={}; LV.scoreEma=null;
   LV.last=performance.now(); LV.offSince={}; LV.said={}; LV.lastMove=null; LV.startT=performance.now();
-  $('lv-ctl').textContent='–'; $('lv-sti').textContent='–'; $('lv-sym').textContent='–'; }
+  $('lv-ctl').textContent='–'; $('lv-sti').textContent='–'; $('lv-sym').textContent='–';
+  $('lv-score').textContent='—'; $('lv-phases').innerHTML=''; }
 
 async function lvStartCamera(){
   $('lv-err').textContent=''; LV.srcMode='camera'; document.body.classList.remove('filemode');
@@ -1168,8 +1206,17 @@ async function lvTick(p){
         if(mk){
           const m=MOVES[mk];
           if(mk!==LV.lastMove){
-            LV.lastMove=mk; $('lv-move').textContent=m.name; $('veil-move').textContent=m.name;
-            say(m.name+'. I see you.'); LV.T=tally(); LV.offSince={};
+            LV.lastMove=mk; $('veil-move').textContent=m.name;
+            say(m.name+'. I see you.'); LV.T=tally(); LV.offSince={}; LV.scoreEma=null;
+            // headline: name (+ "your range" chip if personalized) and subtitle
+            const sc0=scoreMove(m,a,mk);
+            const chip = sc0.personalized ? ' <span class="personal">your range</span>' : '';
+            $('lv-move').innerHTML=m.name+chip;
+            const conf = m.conf==="high" ? "" : m.conf==="med" ? " · detection: fair" : " · detection: approx";
+            $('lv-movesub').textContent=m.sub+conf;
+            // phases bar for this move
+            const ph=$('lv-phases'); ph.innerHTML='';
+            m.phases.forEach(p=>{ const d=document.createElement('div'); d.className='ph'; d.textContent=p; ph.appendChild(d); });
             // safety note for this move
             const safe=safetyFor(mk); const sb=$('lv-safety');
             if(safe){ sb.hidden=false; sb.textContent=`Take care with your ${safe.area} here. ${safe.note}`; }
@@ -1188,6 +1235,12 @@ async function lvTick(p){
           }
           addTo(LV.T,mk,a);
           const sc=scoreMove(m,a,mk);
+          // overall form score (0-100), EMA-smoothed like the original dashboard
+          LV.scoreEma = LV.scoreEma==null ? sc.score : LV.scoreEma*0.8 + sc.score*0.2;
+          $('lv-score').textContent=Math.round(LV.scoreEma);
+          // phase highlight (cycle on the move's own internal clock)
+          const phEl=$('lv-phases'); if(phEl.children.length){ const pi=Math.floor((performance.now()/900)%phEl.children.length);
+            for(let i=0;i<phEl.children.length;i++) phEl.children[i].classList.toggle('on', i===pi); }
           const e=(k,val)=>{ if(val==null)return; LV.ema[k]=LV.ema[k]==null?val:LV.ema[k]*.9+val*.1; };
           e('control',sc.control); e('stillness',sc.stillness); e('symmetry',sc.symmetry);
           $('lv-ctl').textContent=LV.ema.control!=null?ten(LV.ema.control):'–';
@@ -1206,7 +1259,8 @@ async function lvTick(p){
               const good=sc.results[Math.floor(now/1000)%sc.results.length].c.good; say(good); LV.last=now; }
           }
         } else {
-          $('lv-move').textContent='Finding you…';
+          $('lv-move').textContent='Finding you…'; $('lv-movesub').textContent='get side-on, full body in frame';
+          $('lv-score').textContent='—'; $('lv-phases').innerHTML=''; LV.scoreEma=null;
         }
       }
     }
@@ -1287,7 +1341,7 @@ async function rdRun(){
     S.L=Lf; S.R=R; S.path=d&&d.path; S.kR=R&&kneeSeries(R); S.kL=kneeSeries(Lf);
     const out=$('rd-out'); out.hidden=false;
     let sum=null; const tiles=[];
-    if(T.n>=10){ sum=summarise(T); tiles.push(['Control',ten(sum.control)],['Stillness',ten(sum.stillness)],['Symmetry',ten(sum.symmetry)]); }
+    if(T.n>=10){ sum=summarise(T); tiles.push(['Form',sum.score],['Control',ten(sum.control)],['Stillness',ten(sum.stillness)],['Symmetry',ten(sum.symmetry)]); }
     if(d) tiles.unshift(['Match',(Math.max(0,100-d.cost*1.6)/10).toFixed(1)]);
     tiles.push(['Resistance',$('rd-sp').value]);
     metricTiles($('rd-metrics'), tiles.slice(0,4));
@@ -1341,6 +1395,7 @@ function lvEnd(){
   const sum=summarise(T), rv=review(sum), mins=Math.max(1,Math.round((performance.now()-LV.startT)/60000));
   $('lr-head').textContent = sum.control>.75&&sum.stillness>.75 ? 'That was a quiet one.' : 'The shape is arriving.';
   $('lr-sub').textContent = sum.m.name+' · '+$('lv-springs').textContent+' · '+mins+' min';
+  $('lr-score').textContent = sum.score + ' / 100';
   metricTiles($('lr-metrics'), [['Control',ten(sum.control)],['Stillness',ten(sum.stillness)],['Symmetry',ten(sum.symmetry)],['Resistance',$('lv-springs').textContent]]);
   checkRows($('lr-checks'), sum.rows);
   $('lr-aff').innerHTML='<b></b>'; $('lr-aff').querySelector('b').textContent=rv.aff;
