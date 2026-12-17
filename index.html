@@ -1296,12 +1296,24 @@ function rdLoad(k,file){
 function rdReady(){
   const ok=S.lrn && $('rd-v-lrn').duration;
   $('rd-run').disabled=!ok;
-  if(ok) $('rd-msg').textContent = S.ref ? 'Ready · reading against the targets and the film.' : 'Ready · reading against the anatomical targets.';
+  const btn=$('rd-run');
+  if(ok){
+    if(S.ref){
+      btn.textContent='Read it (compare to teacher\u2019s film)';
+      $('rd-msg').textContent='Ready \u00b7 reading against the targets and the film.';
+    } else {
+      btn.textContent='Watch & score live';
+      $('rd-msg').textContent='Ready \u00b7 your clip will play in the live coach with full scoring. Add a teacher\u2019s film for Match.';
+    }
+  } else {
+    btn.textContent='Read it';
+  }
 }
 const seek=(v,t)=>new Promise(r=>{ v.onseeked=()=>r(); v.currentTime=t; });
 async function rdExtract(k){
   const p=await getLandmarker(t=>{$('rd-msg').textContent=t;});
-  const v=$('rd-v-'+k), fps=15, n=Math.min(Math.floor(v.duration*fps),900), out=[];
+  // Cap at 300 frames so even a long clip finishes in a reasonable time.
+  const v=$('rd-v-'+k), fps=15, n=Math.min(Math.floor(v.duration*fps),300), out=[];
   for(let i=0;i<n;i++){
     await seek(v,i/fps);
     let r=null; try{ r=p.detectForVideo(v, i*1000/fps); }catch(e){}
@@ -1329,6 +1341,19 @@ function dtw(A,B){
   path.reverse(); return {cost:Dm[n][m]/(path.length||1), path};
 }
 async function rdRun(){
+  // If the user has only their own film (no teacher's film), skip the slow
+  // silent extraction — just play the clip in the Live Eye file mode so they
+  // get the full live dashboard (0-100 form score, phases, three quality
+  // meters, checks, voice) scoring every frame as it plays.
+  const myFile = $('rd-f-lrn').files && $('rd-f-lrn').files[0];
+  const refFile = $('rd-f-ref').files && $('rd-f-ref').files[0];
+  if(myFile && !refFile){
+    $('rd-msg').textContent='Opening your clip in the live coach…';
+    go('live');
+    await lvStartFile(myFile);
+    return;
+  }
+  // Otherwise (teacher's film provided) run the DTW frame-aligned analysis.
   $('rd-run').disabled=true;
   try{
     const Lf=await rdExtract('lrn');
