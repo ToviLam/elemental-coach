@@ -57,6 +57,17 @@
   .calibbar{height:6px;background:rgba(255,255,255,.3);border-radius:3px;margin-top:6px;overflow:hidden}
   .calibbar span{display:block;height:100%;width:0;background:#fff;border-radius:3px;transition:width .1s}
   .personal{display:inline-block;margin-left:5px;font-size:9px;font-weight:800;color:#fff;background:var(--teal);border-radius:5px;padding:1px 5px;vertical-align:middle}
+  .framebanner{position:absolute;left:50%;transform:translateX(-50%);top:calc(env(safe-area-inset-top) + 86px);z-index:8;
+    background:var(--amber);color:#fff;border-radius:999px;padding:7px 15px;font-size:13px;font-weight:800;box-shadow:0 2px 10px rgba(0,0,0,.3);white-space:nowrap;max-width:94%;overflow:hidden;text-overflow:ellipsis}
+  .safetybanner{position:absolute;left:10px;right:10px;top:calc(env(safe-area-inset-top) + 120px);z-index:7;
+    background:var(--clay);color:#fff;border-radius:10px;padding:8px 11px;font-size:12px;font-weight:700;line-height:1.3}
+  .intakeopts{display:flex;flex-direction:column;gap:8px;width:100%;max-width:340px;margin:4px 0}
+  .intakeopt{display:flex;align-items:center;justify-content:space-between;background:#1c241f;border:1px solid #34362f;border-radius:11px;padding:11px 14px;cursor:pointer}
+  .intakeopt.on{background:var(--sage-d);border-color:var(--sage)}
+  .intakeopt span{font-size:14px;font-weight:700;color:#e7e4db}
+  .intakeopt .chk{width:22px;height:22px;border-radius:6px;border:2px solid #555;flex:0 0 auto}
+  .intakeopt.on .chk{background:#fff;border-color:#fff}
+  .disclaim{font-size:11px!important;color:#8f8b80!important;max-width:340px;line-height:1.4}
   .improvebox{position:absolute;left:10px;right:10px;bottom:calc(env(safe-area-inset-bottom) + 118px);z-index:7;pointer-events:auto;
     background:var(--good);color:#fff;border-radius:11px;padding:10px 12px}
   .improvebox #improveMsg{font-size:13px;font-weight:700;line-height:1.3}
@@ -90,6 +101,8 @@
   <canvas id="draw"></canvas>
 
   <div class="ui" id="dash" style="display:none">
+    <div class="framebanner hide" id="frameBanner">📷 <span id="frameMsg"></span></div>
+    <div class="safetybanner hide" id="safetyBanner">💛 <span id="safetyMsg"></span></div>
     <div class="card tl"><div class="exname" id="exName">—</div><div class="exsub" id="exSub">detecting…</div></div>
     <div class="card tr"><div class="scorelab">FORM</div><div class="score" id="score">–</div><div class="scoremax">/100</div></div>
     <div class="phases" id="phases"></div>
@@ -111,8 +124,19 @@
     <h1><span class="g">Elemental</span><br>Live Reformer Coach</h1>
     <p>Point your phone at yourself side-on, cast the screen to your monitor, and get a live form score on every move.</p>
     <button class="btn" id="startBtn">Start camera</button>
+    <button class="btn ghost" id="aboutBtn">About you (optional)</button>
     <p style="font-size:12px;opacity:.7">Auto-detects 40 classical reformer moves. Tap "Calibrate" on any move to score against your own range — built for every body and ability. Everything runs on your device; nothing is uploaded.</p>
     <div class="err hide" id="errBox"></div>
+  </div>
+
+  <!-- intake screen -->
+  <div class="overlay hide" id="intakeScreen">
+    <h1 style="font-size:20px">About you <span style="font-size:13px;opacity:.6">(optional)</span></h1>
+    <p style="max-width:340px">So the coach can flag moves to take care with. This stays on your device and is never uploaded. Leave it blank to skip.</p>
+    <div class="intakeopts" id="intakeOpts"></div>
+    <p class="disclaim">This is general guidance, not medical advice. Always check with your own healthcare provider — especially during pregnancy or with an injury.</p>
+    <button class="btn" id="intakeSave">Save</button>
+    <button class="btn ghost" id="intakeClear">Clear all</button>
   </div>
 
   <!-- loading -->
@@ -597,6 +621,57 @@ const MOVES = {
   },
 };
 
+// ---------- safety flags (optional intake) ----------
+// Which moves to flag as "take care" for a given condition/injury area.
+// These WARN, they don't block — the user decides. Not medical advice.
+// Matching is by keyword against each move's name/key/orientation so it covers variants.
+const SAFETY = {
+  pregnancy: {
+    label:"pregnancy",
+    // commonly advised to modify/avoid in later pregnancy: prone (belly-down),
+    // deep supine ab flexion, deep twists, inversions, deep backbends.
+    match:(mk,m)=> m.conf!==undefined && (
+      /prone/.test(m.sub) || /inverted|wheel|headstand|high.?bridge/i.test(m.name+mk) ||
+      /hundred|teaser|coordination|backstroke|corkscrew|control|roll-?back|stomach/i.test(mk) ||
+      /twist|snake|tick/i.test(mk) ||
+      /swan|breaststroke|rocking|grasshopper|high ?bridge|semicircle|semi-circle/i.test(mk)
+    ),
+    note:"In pregnancy, many teachers modify or skip belly-down, deep-twist, inversion, and deep ab or backbend work — especially later on."
+  },
+  back: {
+    label:"back / spine",
+    match:(mk,m)=> /swan|breaststroke|rocking|grasshopper|high ?bridge|semicircle|semi-circle|backbend|pulling|roll-?back|snake|twist/i.test(mk+m.name) || /prone/.test(m.sub),
+    note:"With a sensitive back, ease into extension and twisting work and keep it within a pain-free range."
+  },
+  knee: {
+    label:"knees",
+    match:(mk,m)=> /footwork|knee ?stretch|running|stomach|elephant|tendon|lunge|split|squat|thigh/i.test(mk+m.name),
+    note:"With sensitive knees, keep them tracking over the toes and avoid deep loaded bends that pinch."
+  },
+  shoulder: {
+    label:"shoulders / wrists",
+    match:(mk,m)=> /long ?stretch|elephant|plank|knee ?stretch|push|star|down ?stretch|up ?stretch|tendon|long ?back/i.test(mk+m.name) || /plank/.test(m.sub),
+    note:"With sensitive shoulders or wrists, limit weight-bearing plank work and keep the shoulders stacked and strong."
+  },
+  neck: {
+    label:"neck",
+    match:(mk,m)=> /hundred|teaser|coordination|backstroke|overhead|corkscrew|control|headstand|high ?bridge/i.test(mk+m.name),
+    note:"With a sensitive neck, support the head or keep it down during curl and inversion work."
+  }
+};
+let intake = loadIntake();
+function loadIntake(){ try{ return JSON.parse(localStorage.getItem('elemental_intake')||'null')||{set:false,flags:{}}; }catch(e){ return {set:false,flags:{}}; } }
+function saveIntake(){ try{ localStorage.setItem('elemental_intake', JSON.stringify(intake)); }catch(e){} }
+// Return the first active safety note for this move, or null.
+function safetyFor(moveKey){
+  if(!intake || !intake.set) return null;
+  const m=MOVES[moveKey];
+  for(const key in SAFETY){
+    if(intake.flags[key] && SAFETY[key].match(moveKey,m)) return {area:SAFETY[key].label, note:SAFETY[key].note};
+  }
+  return null;
+}
+
 // ---------- angle helpers ----------
 const D=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y);
 function angle(a,b,c){ // angle at b
@@ -688,6 +763,34 @@ function ptLineDev(p,a,b){ // perpendicular distance point p to line ab, normali
 }
 function zeroCrossings(arr){ if(arr.length<3)return 0; const m=arr.reduce((s,v)=>s+v,0)/arr.length;
   let c=0; for(let i=1;i<arr.length;i++){ if((arr[i-1]-m)*(arr[i]-m)<0)c++; } return c; }
+
+// ---------- frame check (capture quality from pose data, not body stats) ----------
+// Returns the single most important capture issue, or null if the framing is good.
+// This is what actually tells us the camera is right — height/weight can't.
+let frameHold={ok:0,issue:0};
+function frameCheck(lm){
+  const key=[L.nose,L.shL,L.shR,L.hipL,L.hipR,L.knL,L.knR,L.anL,L.anR];
+  const vis=key.map(i=>lm[i].visibility);
+  const minVis=Math.min(...vis);
+  // low overall confidence
+  if(minVis<0.25) return {msg:"Make sure your whole body is in view and well lit", code:"vis"};
+  // cut off at the frame edges (any key joint near 0 or 1 in x or y)
+  const edge = key.some(i=>{ const p=lm[i]; return p.visibility>0.3 && (p.x<0.03||p.x>0.97||p.y<0.03||p.y>0.97); });
+  const feet = Math.max(lm[L.anL].y, lm[L.anR].y), head = lm[L.nose].y;
+  if(feet>0.98) return {msg:"Your feet are out of frame — move the phone back", code:"feet"};
+  if(head<0.02) return {msg:"Your head is out of frame — move the phone back", code:"head"};
+  if(edge) return {msg:"Part of you is out of frame — step back or re-aim the phone", code:"edge"};
+  // body too small (far) or too large (close): use shoulder-to-ankle span of the frame height
+  const sh=mid(lm[L.shL],lm[L.shR]), an=mid(lm[L.anL],lm[L.anR]);
+  const span=Math.abs(an.y-sh.y);
+  if(span<0.25) return {msg:"You look far away — move a little closer", code:"far"};
+  if(span>0.92) return {msg:"You're very close — move the phone back a little", code:"close"};
+  // side-on check: in a good side view the two shoulders overlap in x (small horizontal gap).
+  // a wide shoulder gap means the camera is front/back-on.
+  const shGap=Math.abs(lm[L.shL].x-lm[L.shR].x), hipGap=Math.abs(lm[L.hipL].x-lm[L.hipR].x);
+  if(shGap>0.22 && hipGap>0.18) return {msg:"Turn side-on to the camera for accurate scoring", code:"facing"};
+  return null;
+}
 
 // ---------- personal calibration (per-user baselines + dated history) ----------
 // profile[key]      = current baseline value for move+check
@@ -871,6 +974,11 @@ function renderDash(moveKey,a,sc){
     $('exName').innerHTML=m.name+personalTxt;
     const confTxt = m.conf==="high" ? "" : m.conf==="med" ? "  · detection: fair" : "  · detection: approx";
     $('exSub').textContent=m.sub+confTxt;
+    // per-move safety flag (optional intake) — warn, don't block
+    const safe=safetyFor(moveKey);
+    const sb=$('safetyBanner');
+    if(safe){ sb.classList.remove('hide'); $('safetyMsg').textContent=`Take care with your ${safe.area} here. ${safe.note}`; }
+    else sb.classList.add('hide');
     const ph=$('phases'); ph.innerHTML='';
     m.phases.forEach(p=>{const d=document.createElement('div');d.className='phase';d.textContent=p;ph.appendChild(d);});
     lastMoveKey=moveKey;
@@ -928,6 +1036,14 @@ async function loop(){
     if(res.landmarks && res.landmarks.length){
       const lm=res.landmarks[0];
       drawSkeleton(lm);
+      // frame-check: steady guidance on capture quality
+      const fc=frameCheck(lm);
+      if(fc){ frameHold.issue=Math.min(20,frameHold.issue+2); frameHold.ok=0; }
+      else { frameHold.ok=Math.min(20,frameHold.ok+2); frameHold.issue=Math.max(0,frameHold.issue-1); }
+      const showFrame = frameHold.issue>=8;
+      const fb=$('frameBanner');
+      if(showFrame){ fb.classList.remove('hide'); $('frameMsg').textContent=fc?fc.msg:""; }
+      else fb.classList.add('hide');
       const a=features(lm);
       if(a.vis>0.3){
         const mk=detectMove(a);
@@ -983,6 +1099,23 @@ async function start(){
   }
 }
 $('startBtn').onclick=start;
+
+// ---------- intake UI ----------
+function buildIntake(){
+  const opts=$('intakeOpts'); opts.innerHTML='';
+  const items=[['pregnancy','I\'m pregnant'],['back','Sensitive back / spine'],['knee','Sensitive knees'],['shoulder','Sensitive shoulders / wrists'],['neck','Sensitive neck']];
+  items.forEach(([key,label])=>{
+    const on=!!(intake.flags&&intake.flags[key]);
+    const d=document.createElement('div'); d.className='intakeopt'+(on?' on':'');
+    d.innerHTML=`<span>${label}</span><div class="chk"></div>`;
+    d.onclick=()=>{ intake.flags[key]=!intake.flags[key]; d.classList.toggle('on',intake.flags[key]); };
+    opts.appendChild(d);
+  });
+}
+$('aboutBtn').onclick=()=>{ intake.flags=intake.flags||{}; buildIntake(); $('startScreen').classList.add('hide'); $('intakeScreen').classList.remove('hide'); };
+$('intakeSave').onclick=()=>{ intake.set=Object.values(intake.flags).some(Boolean); saveIntake(); $('intakeScreen').classList.add('hide'); $('startScreen').classList.remove('hide'); };
+$('intakeClear').onclick=()=>{ intake={set:false,flags:{}}; saveIntake(); buildIntake(); };
+
 window.addEventListener('resize',fit);
 </script>
 </body>
