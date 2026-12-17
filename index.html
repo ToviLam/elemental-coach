@@ -171,9 +171,11 @@ body.filemode .lv-stage video,body.filemode .lv-stage canvas{transform:none}
       <div class="pausedot" aria-hidden="true"><i></i><i></i><b></b></div>
       <p class="sm" style="color:#fff;margin:14px 0 12px;max-width:260px">Phone side-on at hip height, whole body in frame. Nothing leaves this phone.</p>
       <button class="btn small" id="lv-go" style="background:var(--linen);color:var(--mocha)">Open the camera</button>
+      <button class="btn small ghost" id="lv-voicetest" style="color:#fff;border-color:#4C4C47;margin-top:8px">🔊 Test Kaia's voice</button>
       <p class="mut" id="lv-err" style="color:#fff;margin-top:10px;max-width:270px"></p>
     </div>
   </div>
+  <div class="note amber" id="lv-voicewarn" hidden style="margin-top:10px"></div>
   <div class="note amber" id="lv-frame" hidden style="margin-top:10px"></div>
   <div class="lv-head">
     <div style="flex:1;min-width:0">
@@ -1099,22 +1101,59 @@ function paint(c,lm,col,vw,vh,cover){
 }
 
 /* ===================================================================
-   VOICE — Kaia speaks cues aloud (en-AU/GB female if available)
+   VOICE — Kaia speaks cues aloud. Robust voice selection + iOS unlock.
    =================================================================== */
 let voiceObj=null;
 function pickVoice(){
   try{ const vs=speechSynthesis.getVoices();
-    voiceObj = vs.find(v=>/en-(AU|GB)/.test(v.lang)&&/female|Karen|Serena|Kate|Moira|Libby/i.test(v.name))
-            || vs.find(v=>/^en/.test(v.lang)) || null;
+    voiceObj =
+      // broad female-sounding English, any region: match first what's usually on-device
+         vs.find(v=>/en-US/.test(v.lang)&&/Samantha|Ava|Allison|Susan|Zoe|Karen|Google US/i.test(v.name))
+      || vs.find(v=>/en-(AU|GB|IE)/.test(v.lang)&&/Karen|Serena|Kate|Moira|Libby|Tessa/i.test(v.name))
+      || vs.find(v=>/^en/.test(v.lang)&&/female|woman|Google/i.test(v.name))
+      || vs.find(v=>/en-US/.test(v.lang))
+      || vs.find(v=>/^en/.test(v.lang))
+      || vs[0] || null;
   }catch(e){}
 }
-try{ pickVoice(); speechSynthesis.onvoiceschanged=pickVoice; }catch(e){}
-let muted=false;
+try{ pickVoice(); if(speechSynthesis.onvoiceschanged!==undefined) speechSynthesis.onvoiceschanged=pickVoice; }catch(e){}
+
+// iOS requires a user-gesture "prime": speak a silent utterance inside the
+// very first click. Without this, later speak() calls are swallowed.
+let audioUnlocked=false, voiceSpokeOnce=false, muted=false;
+function unlockAudio(){
+  if(audioUnlocked) return;
+  try{
+    const u=new SpeechSynthesisUtterance(' ');
+    u.volume=0; u.rate=1; u.pitch=1;
+    // iOS cue: if there's a voice at all, attach one so engine initializes
+    if(voiceObj) u.voice=voiceObj;
+    speechSynthesis.speak(u);
+    audioUnlocked=true;
+  }catch(e){}
+}
+
 function say(t){
   $('lv-cue').textContent='"'+t+'"';
   if(muted) return;
-  try{ speechSynthesis.cancel(); const u=new SpeechSynthesisUtterance(t);
-    if(voiceObj)u.voice=voiceObj; u.rate=.9; u.pitch=1; speechSynthesis.speak(u); }catch(e){}
+  try{
+    // On iOS, calling cancel() before the first real utterance can block audio.
+    // Only cancel once we've successfully spoken at least once in this session.
+    if(voiceSpokeOnce){ try{ speechSynthesis.cancel(); }catch(e){} }
+    const u=new SpeechSynthesisUtterance(t);
+    if(voiceObj) u.voice=voiceObj;
+    u.rate=.9; u.pitch=1; u.volume=1;
+    u.onstart=()=>{ voiceSpokeOnce=true; };
+    speechSynthesis.speak(u);
+    // If after a beat the engine says nothing is speaking/pending, the device
+    // probably has the mute switch on (iOS) or voice is unavailable — tell the user.
+    setTimeout(()=>{
+      if(!voiceSpokeOnce && !muted){
+        const w=$('lv-voicewarn');
+        if(w){ w.hidden=false; w.textContent="Can't hear Kaia? Check your phone isn't on silent / the ringer switch isn't muted, and that media volume is up."; }
+      }
+    }, 1500);
+  }catch(e){}
 }
 
 /* ---------- small helpers ---------- */
@@ -1450,7 +1489,9 @@ function buildIntake(){
 // welcome / consent
 $('agree').onchange=e=>$('begin').disabled=!e.target.checked;
 try{ if(localStorage.getItem('el-agree')==='1') go('home'); }catch(e){}
-$('begin').addEventListener('click',()=>{ try{localStorage.setItem('el-agree','1');}catch(e){} go('home'); });
+$('begin').addEventListener('click',()=>{ try{localStorage.setItem('el-agree','1');}catch(e){} unlockAudio(); go('home'); });
+// Any first tap in the app also unlocks audio (covers users who skipped the welcome)
+document.addEventListener('click', ()=>{ unlockAudio(); }, {once:true, capture:true});
 
 // about-you (intake)
 document.querySelectorAll('[onclick]'); // (modecards wired inline)
@@ -1461,6 +1502,14 @@ $('intakeClear').onclick=()=>{ intake={set:false,flags:{}}; saveIntake(); buildI
 
 // live eye
 $('lv-go').onclick=lvStartCamera;
+$('lv-voicetest').onclick=()=>{
+  unlockAudio();
+  // Try again to pick a voice now that they've interacted (iOS populates voices lazily)
+  pickVoice();
+  $('lv-voicewarn').hidden=true;
+  voiceSpokeOnce=false; // re-arm the diagnostic
+  say("Hello. I'm Kaia. If you can hear me, voice coaching is ready.");
+};
 $('lv-end').onclick=lvEnd;
 $('veil-look').onclick=()=>{ $('move-veil').hidden=true; };
 $('lv-improveyes').onclick=acceptImprovement;
