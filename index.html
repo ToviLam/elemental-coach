@@ -2,642 +2,716 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
-<title>Elemental · Live Reformer Coach</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<title>Elemental · Coach</title>
+<meta name="theme-color" content="#050605">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,500;1,400;1,500&family=Albert+Sans:wght@400;500;700&family=Archivo:wght@600;700;800&display=swap" rel="stylesheet">
 <style>
-  :root{
-    --sage:#8ba888; --sage-d:#5f7d60; --teal:#4a9d9c; --clay:#c08552;
-    --amber:#d2973f; --rose:#c25b6e; --good:#6a9a5f; --ink:#1c2420; --mut:#8c8778;
-  }
-  *{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
-  html,body{height:100%;background:#0d1412;color:#fff;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Helvetica,Arial,sans-serif;overflow:hidden}
-  #stage{position:fixed;inset:0;background:#0d1412}
-  video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;transform:scaleX(-1)}
-  canvas#draw{position:absolute;inset:0;width:100%;height:100%;transform:scaleX(-1)}
-  body.filemode video, body.filemode canvas#draw{transform:none} /* don't mirror an uploaded clip */
-  .videoControls{position:absolute;left:50%;transform:translateX(-50%);bottom:calc(env(safe-area-inset-bottom) + 42px);z-index:6;display:flex;gap:8px}
-  .videoControls button{background:rgba(246,243,235,.92);color:var(--ink);border:none;border-radius:16px;padding:7px 13px;font-size:13px;font-weight:800;cursor:pointer}
-  .ui{position:absolute;inset:0;pointer-events:none}
+:root{
+  --linen:#F7F7F5; --card:#FFFFFF; --well:#ECECE7;
+  --mocha:#121212; --umber:#4C4C47; --faint:#8E8E86;
+  --amber:#1E5F3E; --amber-soft:#DDEFE3; --pulse:#2F6B4A; --pulse-fill:#41815B;
+  --forest:#0F8A3D; --forest-soft:#DCF4E2;
+  --terra:#E8420C; --terra-soft:#FFE3D6;
+  --line:#E2E2DD;
+  --voice:'Cormorant Garamond',serif; --ui:'Albert Sans',sans-serif;
+}
+*{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{height:100%}
+body{background:#141414;font-family:var(--ui);color:var(--mocha);display:flex;align-items:center;justify-content:center;min-height:100vh}
+.phone{width:100%;max-width:440px;height:100vh;background:var(--linen);display:flex;flex-direction:column;overflow:hidden;position:relative}
+@media(min-width:480px){.phone{border-radius:38px;box-shadow:0 30px 80px rgba(0,0,0,.5);height:880px;max-height:94vh;margin:16px 0}}
+.stage{flex:1;overflow-y:auto;overscroll-behavior:contain;padding:26px 22px 26px;scrollbar-width:none}
+.stage::-webkit-scrollbar{display:none}
+.scr{display:none;animation:fade .35s ease}
+.scr.on{display:block}
+@keyframes fade{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+@media(prefers-reduced-motion:reduce){.scr{animation:none}.pausedot i{animation:none}}
 
-  /* dashboard cards */
-  .card{position:absolute;background:rgba(246,243,235,.92);color:var(--ink);border-radius:14px;
-    backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);padding:10px 12px}
-  .tl{top:calc(env(safe-area-inset-top) + 10px);left:10px;max-width:56%}
-  .exname{font-size:17px;font-weight:800;letter-spacing:-.3px;text-transform:uppercase;line-height:1}
-  .exsub{font-size:10px;color:var(--mut);font-weight:600;margin-top:3px}
-  .tr{top:calc(env(safe-area-inset-top) + 10px);right:10px;text-align:right;min-width:92px}
-  .score{font-size:40px;font-weight:800;letter-spacing:-2px;line-height:.9}
-  .scoremax{font-size:11px;color:var(--mut);font-weight:700}
-  .scorelab{font-size:10px;font-weight:800;color:var(--sage-d)}
+.eyebrow{font-size:11px;letter-spacing:.16em;font-weight:700;color:var(--amber);text-transform:uppercase;margin-bottom:6px}
+h1{font-family:'Archivo',var(--ui);font-weight:800;font-size:28px;line-height:1.08;letter-spacing:-.01em;margin-bottom:8px}
+.voice{font-family:var(--voice) !important;font-style:italic;font-weight:500;letter-spacing:0}
+.sub{font-size:14px;color:var(--umber);line-height:1.6;margin-bottom:18px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:15px 17px;margin-bottom:10px}
+.row{display:flex;justify-content:space-between;align-items:center;gap:10px}
+.mut{color:var(--faint);font-size:12px}
+.sm{font-size:13px;color:var(--umber);line-height:1.55}
+.tag{font-size:10px;letter-spacing:.06em;text-transform:uppercase;font-weight:700;padding:4px 10px;border-radius:999px;background:var(--well);color:var(--umber);white-space:nowrap}
+.btn{display:block;width:100%;border:0;border-radius:999px;padding:15px;font-family:var(--ui);font-size:14px;font-weight:700;background:var(--mocha);color:#fff;cursor:pointer;text-align:center}
+.btn:active{transform:scale(.985)}
+.btn:disabled{opacity:.35;cursor:default}
+.btn.ghost{background:transparent;color:var(--mocha);border:1.5px solid var(--mocha)}
+.btn.small{padding:9px 16px;font-size:12.5px;border-radius:999px;width:auto;display:inline-block}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.note{border-radius:14px;padding:13px 15px;font-size:13px;line-height:1.55;margin-bottom:10px}
+.note.amber{background:var(--amber-soft);color:#12432B}
+.note.forest{background:var(--forest-soft);color:#0B4A24}
+.note.terra{background:var(--terra-soft);color:#822104}
+.metric{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px 14px}
+.metric .k{font-size:11.5px;color:var(--faint)}
+.metric .v{font-size:24px;font-weight:500;margin:2px 0}
+.modecard{border:1.5px solid var(--line);border-radius:14px;padding:15px;margin-bottom:10px;cursor:pointer;background:var(--card)}
+.modecard.on,.modecard:active{border-color:#121212;background:var(--amber-soft)}
+.pausedot{width:96px;height:96px;margin:0 auto;position:relative}
+.pausedot i{position:absolute;inset:0;border-radius:50%;border:2px solid var(--pulse);animation:breathe 4.6s ease-in-out infinite;display:block}
+.pausedot i:nth-child(2){animation-delay:1.1s;opacity:.5}
+.pausedot b{position:absolute;inset:34px;border-radius:50%;background:var(--pulse-fill);display:block}
+@keyframes breathe{0%,100%{transform:scale(.72);opacity:.9}50%{transform:scale(1);opacity:.25}}
+.center{text-align:center}
+hr.sp{border:0;border-top:1px solid var(--line);margin:18px 0}
+.intakeopt{display:flex;justify-content:space-between;align-items:center;border:1.5px solid var(--line);border-radius:12px;padding:13px 15px;margin-bottom:8px;cursor:pointer;background:var(--card);font-size:14px}
+.intakeopt .box{width:22px;height:22px;border-radius:7px;border:2px solid var(--faint);flex:0 0 auto}
+.intakeopt.on{border-color:var(--amber);background:var(--amber-soft)}
+.intakeopt.on .box{background:var(--amber);border-color:var(--amber);position:relative}
+.intakeopt.on .box::after{content:'✓';color:#fff;font-size:14px;position:absolute;inset:0;display:flex;align-items:center;justify-content:center}
 
-  .phases{position:absolute;top:calc(env(safe-area-inset-top) + 86px);left:10px;right:10px;display:flex;gap:4px}
-  .phase{flex:1;text-align:center;font-size:10px;font-weight:700;padding:5px 2px;border-radius:7px;background:rgba(236,231,220,.85);color:var(--mut);text-transform:capitalize}
-  .phase.on{background:var(--sage);color:#fff}
+/* ---- live eye ---- */
+.lv-stage{position:relative;aspect-ratio:3/4;max-height:50vh;width:100%;border-radius:16px;background:var(--mocha);overflow:hidden}
+.lv-stage video,.lv-stage canvas{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;transform:scaleX(-1)}
+body.filemode .lv-stage video,body.filemode .lv-stage canvas{transform:none}
+.lv-start{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:18px;z-index:2}
+.lv-m{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:10px}
+.lv-m .metric{padding:10px 12px}.lv-m .v{font-size:22px}
+.ck{display:flex;align-items:center;gap:8px;padding:6px 0;font-size:13px;border-bottom:1px solid var(--line)}.ck:last-child{border-bottom:0}
+.ck .sq{width:10px;height:10px;border-radius:3px;flex:0 0 auto}
+.ck .t{flex:1}
+.ck .w{margin-left:auto;font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.05em}
+.lv-controls{display:flex;gap:8px;margin-bottom:8px;flex-wrap:wrap}
+.lv-controls button{background:var(--card);border:1.5px solid var(--line);border-radius:999px;padding:8px 14px;font-family:var(--ui);font-size:12.5px;font-weight:700;color:var(--mocha);cursor:pointer}
+#move-veil{position:fixed;inset:0;background:#050605;z-index:40;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:24px}
+#move-veil[hidden]{display:none}
+.calibpanel{background:var(--amber-soft);border:1px solid var(--amber);border-radius:14px;padding:12px 15px;margin-bottom:10px}
+.calibbar{height:6px;background:rgba(30,95,62,.25);border-radius:3px;margin-top:8px;overflow:hidden}
+.calibbar i{display:block;height:100%;width:0;background:var(--amber)}
 
-  .live{top:calc(env(safe-area-inset-top) + 120px);right:10px;min-width:168px}
-  .live b{font-size:11px;font-weight:800}
-  .liverow{display:flex;align-items:center;gap:6px;margin-top:5px;font-size:11px}
-  .liverow .lbl{color:#3a3f38;font-weight:600}
-  .liverow .val{margin-left:auto;font-weight:800}
-  .v-ok{color:var(--sage-d)} .v-warn{color:var(--amber)} .v-bad{color:var(--rose)} .v-teal{color:var(--teal)}
-
-  .checks{top:calc(env(safe-area-inset-top) + 120px);left:10px;min-width:210px}
-  .checks b{font-size:11px;font-weight:800}
-  .chk{display:flex;align-items:center;gap:6px;margin-top:4px;font-size:10.5px}
-  .chk .sq{width:11px;height:11px;border-radius:3px;flex:0 0 auto;background:#cfc9ba}
-  .chk .ct{font-weight:600;color:#3a3f38}
-  .chk .cv{margin-left:auto;font-weight:800}
-
-  .tip{position:absolute;left:10px;right:10px;bottom:calc(env(safe-area-inset-bottom) + 72px);
-    border-radius:11px;padding:9px 12px;font-size:13px;font-weight:700;text-align:center;color:#fff;background:var(--rose)}
-  .tip.good{background:var(--good)}
-
-  .calibbtn{position:absolute;right:10px;bottom:calc(env(safe-area-inset-bottom) + 42px);z-index:5;pointer-events:auto;
-    background:rgba(246,243,235,.92);color:var(--ink);border:none;border-radius:16px;padding:7px 13px;font-size:12px;font-weight:800;cursor:pointer}
-  .calibbanner{position:absolute;left:10px;right:10px;bottom:calc(env(safe-area-inset-bottom) + 118px);z-index:6;
-    background:var(--teal);color:#fff;border-radius:11px;padding:9px 12px;text-align:center}
-  .calibbanner b{font-size:13px;font-weight:800}
-  .calibbar{height:6px;background:rgba(255,255,255,.3);border-radius:3px;margin-top:6px;overflow:hidden}
-  .calibbar span{display:block;height:100%;width:0;background:#fff;border-radius:3px;transition:width .1s}
-  .personal{display:inline-block;margin-left:5px;font-size:9px;font-weight:800;color:#fff;background:var(--teal);border-radius:5px;padding:1px 5px;vertical-align:middle}
-  .framebanner{position:absolute;left:50%;transform:translateX(-50%);top:calc(env(safe-area-inset-top) + 86px);z-index:8;
-    background:var(--amber);color:#fff;border-radius:999px;padding:7px 15px;font-size:13px;font-weight:800;box-shadow:0 2px 10px rgba(0,0,0,.3);white-space:nowrap;max-width:94%;overflow:hidden;text-overflow:ellipsis}
-  .safetybanner{position:absolute;left:10px;right:10px;top:calc(env(safe-area-inset-top) + 120px);z-index:7;
-    background:var(--clay);color:#fff;border-radius:10px;padding:8px 11px;font-size:12px;font-weight:700;line-height:1.3}
-  .intakeopts{display:flex;flex-direction:column;gap:8px;width:100%;max-width:340px;margin:4px 0}
-  .intakeopt{display:flex;align-items:center;justify-content:space-between;background:#1c241f;border:1px solid #34362f;border-radius:11px;padding:11px 14px;cursor:pointer}
-  .intakeopt.on{background:var(--sage-d);border-color:var(--sage)}
-  .intakeopt span{font-size:14px;font-weight:700;color:#e7e4db}
-  .intakeopt .chk{width:22px;height:22px;border-radius:6px;border:2px solid #555;flex:0 0 auto}
-  .intakeopt.on .chk{background:#fff;border-color:#fff}
-  .disclaim{font-size:11px!important;color:#8f8b80!important;max-width:340px;line-height:1.4}
-  .improvebox{position:absolute;left:10px;right:10px;bottom:calc(env(safe-area-inset-bottom) + 118px);z-index:7;pointer-events:auto;
-    background:var(--good);color:#fff;border-radius:11px;padding:10px 12px}
-  .improvebox #improveMsg{font-size:13px;font-weight:700;line-height:1.3}
-  .improverow{display:flex;gap:8px;margin-top:8px}
-  .improverow button{flex:1;border:none;border-radius:9px;padding:8px;font-size:12px;font-weight:800;cursor:pointer;background:#fff;color:var(--sage-d)}
-  .improverow button.ghost2{background:rgba(255,255,255,.2);color:#fff}
-  .brand{position:absolute;left:12px;bottom:calc(env(safe-area-inset-bottom) + 14px);font-weight:800;font-size:15px;color:#fff;text-shadow:0 1px 3px rgba(0,0,0,.6)}
-  .brand span{font-weight:600;font-size:11px;opacity:.8}
-  .reps{position:absolute;right:12px;bottom:calc(env(safe-area-inset-bottom) + 14px);font-size:12px;font-weight:800;color:#fff;text-shadow:0 1px 3px rgba(0,0,0,.6)}
-
-  /* start + status screens */
-  .overlay{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;
-    background:radial-gradient(circle at 50% 30%,#1a2420,#0d1412);text-align:center;padding:28px;pointer-events:auto}
-  .overlay h1{font-size:24px;font-weight:800}
-  .overlay h1 .g{color:var(--sage)}
-  .overlay p{font-size:14px;color:#b7b3a8;line-height:1.5;max-width:320px}
-  .btn{pointer-events:auto;background:var(--sage);color:#fff;border:none;border-radius:999px;
-    padding:14px 30px;font-size:16px;font-weight:800;cursor:pointer}
-  .btn.ghost{background:transparent;border:1px solid #39413a;color:#cfcabf;font-size:13px;padding:10px 20px}
-  .err{color:var(--rose);font-size:13px;max-width:320px}
-  .hide{display:none!important}
-  .loading{font-size:13px;color:#9b9b95}
-  .dot{display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--sage);margin-right:6px;animation:p 1s infinite}
-  @keyframes p{0%,100%{opacity:.3}50%{opacity:1}}
-  @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+/* ---- film reader ---- */
+.rd-sel{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:12px}
+.rd-sel label{font-size:11.5px;color:var(--faint);display:block;margin-bottom:4px}
+.rd-sel select{width:100%;min-height:46px;border:1.5px solid var(--line);border-radius:12px;background:var(--card);font-family:var(--ui);font-size:15px;color:var(--mocha);padding:0 10px}
+.rd-lane{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px;margin-bottom:10px}
+.rd-lane .row b{font-size:13.5px}
+.rd-stage{position:relative;aspect-ratio:16/10;border-radius:10px;background:var(--well);margin-top:10px;overflow:hidden;display:flex;align-items:center;justify-content:center}
+.rd-stage video,.rd-stage canvas{position:absolute;inset:0;width:100%;height:100%;object-fit:contain}
+.rd-pick{position:relative;z-index:2;display:inline-flex;align-items:center;min-height:44px;padding:0 18px;border-radius:999px;border:1.5px dashed var(--amber);color:var(--amber);font-weight:700;font-size:13px;cursor:pointer;background:var(--linen)}
+.rd-pick input{position:absolute;width:1px;height:1px;opacity:0}
+.rd-bar{height:4px;background:var(--well);border-radius:4px;overflow:hidden;margin-top:10px}.rd-bar i{display:block;height:100%;width:0;background:var(--amber)}
+.rd-st{font-size:11.5px;color:var(--faint);margin-top:6px;min-height:16px}
+.rd-trace{height:120px;background:var(--card);border:1px solid var(--line);border-radius:14px;margin-bottom:10px;position:relative}
+.rd-trace svg{position:absolute;inset:0;width:100%;height:100%}
+.err{background:var(--terra-soft);color:#822104;border-radius:12px;padding:12px 14px;font-size:13px;margin-top:10px}
+.err[hidden]{display:none}
 </style>
 </head>
 <body>
-<div id="stage">
-  <video id="cam" playsinline muted></video>
-  <canvas id="draw"></canvas>
+<div class="phone">
+<div class="stage" id="stage">
 
-  <div class="ui" id="dash" style="display:none">
-    <div class="framebanner hide" id="frameBanner">📷 <span id="frameMsg"></span></div>
-    <div class="safetybanner hide" id="safetyBanner">💛 <span id="safetyMsg"></span></div>
-    <div class="card tl"><div class="exname" id="exName">—</div><div class="exsub" id="exSub">detecting…</div></div>
-    <div class="card tr"><div class="scorelab">FORM</div><div class="score" id="score">–</div><div class="scoremax">/100</div></div>
-    <div class="phases" id="phases"></div>
-    <div class="card live"><b>Live</b><div id="liveRows"></div></div>
-    <div class="card checks"><b id="checkTitle">Form checks</b><div id="checkRows"></div></div>
-    <div class="tip" id="tip">Get into frame — stand side-on to the camera.</div>
-    <div class="brand">elemental <span>live coach</span></div>
-    <div class="reps" id="reps"></div>
-    <div class="videoControls hide" id="videoControls">
-      <button id="vcPlay">⏸</button><button id="vcRestart">↺</button><button id="vcCamera">📷 Camera</button>
+<!-- WELCOME + CONSENT -->
+<section class="scr on" id="s-welcome">
+  <div style="min-height:60vh;display:flex;flex-direction:column;justify-content:center" class="center">
+    <div class="pausedot" aria-hidden="true"><i></i><i></i><b></b></div>
+    <p class="eyebrow" style="margin-top:30px">Elemental · reformer coach</p>
+    <h1 style="font-size:34px">Screen down.<br>Kaia is listening.</h1>
+    <p class="sub" style="margin-top:10px">A voice coach for the reformer. Prop your phone side-on, lie back, and practise. Kaia watches your movement and speaks only when it helps.</p>
+  </div>
+  <div class="card"><p class="sm"><b>Before you begin.</b> Everything is read on this phone — no video is uploaded or stored. Kaia is a practice guide, not medical advice. Stop if anything hurts, and check with a professional if you are pregnant, injured, or recovering.</p>
+  <label class="sm" style="display:flex;gap:10px;align-items:center;margin-top:12px;cursor:pointer"><input type="checkbox" id="agree" style="width:22px;height:22px;accent-color:#1E5F3E"> I understand and want to begin</label></div>
+  <button class="btn" id="begin" disabled>Begin</button>
+  <p class="mut center" style="margin-top:12px">Readings are a guide and improve as you calibrate.</p>
+</section>
+
+<!-- HOME -->
+<section class="scr" id="s-home">
+  <p class="eyebrow">Tonight</p>
+  <h1>How do you want<br>to practise?</h1>
+  <p class="sub">On any reformer, of any make.</p>
+  <div class="modecard" onclick="go('live')"><b style="font-size:15px">Practise with Kaia's voice</b><br><span class="sm">Phone side-on, screen down. Kaia watches the full classical repertoire and cues you aloud.</span></div>
+  <div class="modecard" onclick="go('read')"><b style="font-size:15px">Read a film of your practice</b><br><span class="sm">No reformer to hand? Film yourself — or upload any clip — and let Kaia read it against the targets, or against a teacher's film.</span></div>
+  <div class="card"><p class="sm"><b>Setting the phone.</b> Side-on to the carriage, about two metres away, at hip height. Whole body and footbar in frame. Even light, fitted clothes.</p></div>
+  <div class="row" style="margin-top:4px">
+    <button class="btn ghost small" onclick="go('about')">About you</button>
+    <span class="mut">Optional · tunes safety cues</span>
+  </div>
+  <p class="mut" style="margin-top:14px">Kaia speaks at most every few seconds, only when a fault holds. No streaks, no scores to chase.</p>
+</section>
+
+<!-- ABOUT YOU (safety intake) -->
+<section class="scr" id="s-about">
+  <p class="eyebrow">About you</p>
+  <h1 style="font-size:26px">A few things, so Kaia<br>can take care.</h1>
+  <p class="sub">All optional, and kept only on this phone. These never block a movement — Kaia just adds a gentle word of care where it helps. Not medical advice.</p>
+  <div id="intakeOpts"></div>
+  <button class="btn" id="intakeSave" style="margin-top:6px">Save</button>
+  <button class="btn ghost" id="intakeClear" style="margin-top:8px">Clear all</button>
+  <p class="mut center" style="margin-top:12px">We don't ask your height or weight — the angles Kaia reads don't depend on them, and the framing check keeps the camera honest.</p>
+</section>
+
+<!-- LIVE EYE -->
+<section class="scr" id="s-live">
+  <p class="eyebrow" id="lv-eyebrow">The eye, live</p>
+  <div class="lv-stage" id="lv-stage">
+    <video id="lv-v" playsinline muted></video><canvas id="lv-c"></canvas>
+    <div class="lv-start" id="lv-start">
+      <div class="pausedot" aria-hidden="true"><i></i><i></i><b></b></div>
+      <p class="sm" style="color:#fff;margin:14px 0 12px;max-width:260px">Phone side-on at hip height, whole body in frame. Nothing leaves this phone.</p>
+      <button class="btn small" id="lv-go" style="background:var(--linen);color:var(--mocha)">Open the camera</button>
+      <p class="mut" id="lv-err" style="color:#fff;margin-top:10px;max-width:270px"></p>
     </div>
-    <button class="calibbtn" id="calibBtn">⟳ Calibrate this move</button>
-    <div class="calibbanner hide" id="calibBanner"><b id="calibMsg">Hold your best shape…</b><div class="calibbar"><span id="calibFill"></span></div></div>
-    <div class="improvebox hide" id="improveBox">
-      <div id="improveMsg"></div>
-      <div class="improverow"><button id="improveYes">Update</button><button id="improveNo" class="ghost2">Not now</button></div>
+  </div>
+  <div class="note amber" id="lv-frame" hidden style="margin-top:10px"></div>
+  <div class="row" style="margin:12px 0 8px">
+    <b style="font-size:16px" id="lv-move">Finding you…</b>
+    <select id="lv-springs-sel" class="tag" style="border:0;background:var(--well)" onchange="document.getElementById('lv-springs').textContent=this.value">
+      <option>1R</option><option>1B</option><option>1R 1B</option><option selected>2R 1B</option><option>3R</option>
+    </select><span id="lv-springs" hidden>2R 1B</span>
+  </div>
+  <p class="voice" style="font-size:19px;color:var(--umber);margin-bottom:12px;min-height:26px" id="lv-cue">"Settle in. Let the carriage come home slowly."</p>
+  <div class="lv-m">
+    <div class="metric"><div class="k">Control</div><div class="v" id="lv-ctl">–</div></div>
+    <div class="metric"><div class="k">Stillness</div><div class="v" id="lv-sti">–</div></div>
+    <div class="metric"><div class="k">Symmetry</div><div class="v" id="lv-sym">–</div></div>
+  </div>
+  <div class="note amber" id="lv-safety" hidden></div>
+  <div class="calibpanel" id="lv-calibpanel" hidden>
+    <div class="row"><b id="lv-calibmsg" style="font-size:13.5px">Hold your best shape…</b></div>
+    <div class="calibbar"><i id="lv-calibfill"></i></div>
+  </div>
+  <div class="note forest" id="lv-improve" hidden>
+    <span id="lv-improvemsg"></span>
+    <div style="display:flex;gap:8px;margin-top:10px">
+      <button class="btn small" id="lv-improveyes" style="flex:1">Update it</button>
+      <button class="btn small ghost" id="lv-improveno" style="flex:1">Not yet</button>
     </div>
   </div>
-
-  <!-- start screen -->
-  <div class="overlay" id="startScreen">
-    <h1><span class="g">Elemental</span><br>Live Reformer Coach</h1>
-    <p>Point your phone at yourself side-on, cast the screen to your monitor, and get a live form score on every move.</p>
-    <button class="btn" id="startBtn">Start camera</button>
-    <button class="btn ghost" id="videoBtn">Test with a video</button>
-    <input type="file" id="videoFile" accept="video/*" style="display:none">
-    <button class="btn ghost" id="aboutBtn">About you (optional)</button>
-    <p style="font-size:12px;opacity:.7">Auto-detects 40 classical reformer moves and scores against your own range. No reformer handy? Tap "Test with a video" to run any clip through it. Everything runs on your device; nothing is uploaded.</p>
-    <div class="err hide" id="errBox"></div>
+  <div class="card" id="lv-checks" style="margin-bottom:12px"><p class="mut">Kaia reads the full classical repertoire. Get side-on and begin a movement.</p></div>
+  <div class="lv-controls" id="lv-filecontrols" hidden>
+    <button id="lv-play">⏸ Pause</button><button id="lv-restart">↺ Restart</button><button id="lv-tocam">Use camera</button>
   </div>
+  <button class="btn small" id="lv-calibbtn" style="margin-bottom:8px" hidden>⟳ Calibrate this move</button>
+  <button class="btn" id="lv-end">End practice</button>
+  <button class="btn ghost" style="margin-top:8px" onclick="lvStop();go('home')">Back</button>
+</section>
 
-  <!-- intake screen -->
-  <div class="overlay hide" id="intakeScreen">
-    <h1 style="font-size:20px">About you <span style="font-size:13px;opacity:.6">(optional)</span></h1>
-    <p style="max-width:340px">So the coach can flag moves to take care with. This stays on your device and is never uploaded. Leave it blank to skip.</p>
-    <div class="intakeopts" id="intakeOpts"></div>
-    <p class="disclaim">This is general guidance, not medical advice. Always check with your own healthcare provider — especially during pregnancy or with an injury.</p>
-    <button class="btn" id="intakeSave">Save</button>
-    <button class="btn ghost" id="intakeClear">Clear all</button>
+<!-- LIVE REVIEW -->
+<section class="scr" id="s-livereview">
+  <p class="eyebrow">What Kaia saw</p>
+  <h1 class="voice" style="font-style:italic;font-size:28px" id="lr-head">That was a grounded one.</h1>
+  <p class="sub" id="lr-sub"></p>
+  <div class="grid2" style="margin-bottom:12px" id="lr-metrics"></div>
+  <div class="card" id="lr-checks" style="margin-bottom:12px"></div>
+  <div class="note forest" id="lr-aff"></div>
+  <div class="note amber" id="lr-ref"></div>
+  <div style="display:flex;gap:8px">
+    <button class="btn ghost" style="flex:1" onclick="go('read')">Read a film</button>
+    <button class="btn" style="flex:1" onclick="go('home')">Done</button>
   </div>
+</section>
 
-  <!-- loading -->
-  <div class="overlay hide" id="loadScreen">
-    <div class="loading"><span class="dot"></span><span id="loadMsg">Loading pose model…</span></div>
+<!-- READ A FILMED PRACTICE -->
+<section class="scr" id="s-read">
+  <p class="eyebrow">Read a filmed practice</p>
+  <h1 class="voice" style="font-style:normal;font-size:28px">Film it. Kaia reads it.</h1>
+  <p class="sub">Side-on, whole body in frame. Read against the anatomical targets for the movement, on any reformer of any make. Your film never leaves this phone.</p>
+  <div class="rd-sel">
+    <div><label for="rd-ex">Movement</label><select id="rd-ex"></select></div>
+    <div><label for="rd-sp">Springs</label><select id="rd-sp"><option>1R</option><option>1B</option><option>1R 1B</option><option selected>2R 1B</option><option>3R</option></select></div>
   </div>
+  <div class="rd-lane">
+    <div class="row"><b>Your practice</b><span class="mut">filmed tonight</span></div>
+    <div class="rd-stage" id="rd-st-lrn"><label class="rd-pick" id="rd-pk-lrn">Choose your film<input type="file" accept="video/*" id="rd-f-lrn"></label><video id="rd-v-lrn" muted playsinline preload="auto" hidden></video><canvas id="rd-c-lrn"></canvas></div>
+    <div class="rd-bar"><i id="rd-b-lrn"></i></div><div class="rd-st" id="rd-s-lrn"></div>
+  </div>
+  <div class="rd-lane">
+    <div class="row"><b>The teacher's film</b><span class="mut">optional · adds Match</span></div>
+    <div class="rd-stage" id="rd-st-ref"><label class="rd-pick" id="rd-pk-ref">Choose the film<input type="file" accept="video/*" id="rd-f-ref"></label><video id="rd-v-ref" muted playsinline preload="auto" hidden></video><canvas id="rd-c-ref"></canvas></div>
+    <div class="rd-bar"><i id="rd-b-ref"></i></div><div class="rd-st" id="rd-s-ref">In the app this comes from the film library.</div>
+  </div>
+  <button class="btn" id="rd-run" disabled>Read it</button>
+  <p class="mut center" id="rd-msg" style="margin:10px 0 14px">Choose your film to begin.</p>
+
+  <div id="rd-out" hidden>
+    <hr class="sp">
+    <p class="eyebrow">What Kaia read</p>
+    <h1 class="voice" style="font-style:italic;font-size:26px" id="rd-head"></h1>
+    <p class="sub" id="rd-subl"></p>
+    <div class="grid2" style="margin-bottom:12px" id="rd-metrics"></div>
+    <div class="card" id="rd-checks" style="margin-bottom:12px"></div>
+    <div id="rd-tracewrap"><p style="font-size:13.5px;font-weight:500;margin-bottom:6px">Knee, aligned to the film</p>
+    <div class="rd-trace"><svg id="rd-svg"></svg></div>
+    <p class="mut" style="margin:-4px 0 12px">Ink is the film · green is you</p></div>
+    <div class="note forest" id="rd-aff"></div>
+    <div class="note amber" id="rd-ref"></div>
+    <button class="btn ghost" id="rd-play" style="margin-bottom:8px">Play it back</button>
+    <button class="btn" onclick="go('home')">Done</button>
+  </div>
+  <button class="btn ghost" style="margin-top:4px" onclick="go('home')">Back</button>
+</section>
+
 </div>
-
+<div id="move-veil" hidden><div class="pausedot" aria-hidden="true"><i></i><i></i><b></b></div><p class="voice" id="veil-move" style="color:#cfd8d2;font-size:22px;margin-top:22px">Finding you…</p><p style="color:#8E8E86;font-size:13px;margin-top:8px">Screen down. Kaia is listening with her eyes.</p><button id="veil-look" class="btn small ghost" style="margin-top:22px;color:#cfd8d2;border-color:#4C4C47">Look</button></div>
+</div>
 <script type="module">
-import { PoseLandmarker, FilesetResolver } from "https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14/vision_bundle.mjs";
-
+import {FilesetResolver, PoseLandmarker} from "https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14";
+window.__mp = {FilesetResolver, PoseLandmarker};
+window.dispatchEvent(new Event('mp-ready'));
+</script>
+<script>
+/* ===================================================================
+   Elemental Coach — merged engine
+   Experience & voice coaching: Sam's "Kaia" design.
+   Movement engine (40 calibrated moves, calibration, progress,
+   safety intake, frame-check): the Live Coach engine.
+   Everything on-device. localStorage only. Not medical advice.
+   =================================================================== */
 const $=id=>document.getElementById(id);
-const video=$('cam'), draw=$('draw'), dctx=draw.getContext('2d');
-let landmarker=null, running=false, W=0,Hh=0;
 
-// ---------- Research-backed rubric ----------
-// Angles in degrees. target + tolerance band (full marks within ok, 0 at bad).
-// Sources: Footwork knee 90°; Hundred/Teaser legs 45°; tabletop 90/90; Long Stretch straight line.
-// Each move: detect() picks it from the live skeleton; checks[] score form; conf = how
-// reliably a single 2D camera can read it ("high" | "med" | "approx").
-// detect() order matters — more specific/occlusion-distinct shapes are tested first.
+/* ---------- navigation ---------- */
+function go(s){document.querySelectorAll('.scr').forEach(x=>x.classList.remove('on'));const el=$('s-'+s);if(el)el.classList.add('on');$('stage').scrollTop=0;if(s!=='live')lvStop();}
+window.go=go;
+
+/* ===================================================================
+   MOVES — anatomical targets + spoken coaching.
+   Each check carries:
+     read/target/ok/bad  or  kind:"range"{min,max} / kind:"min"{min}
+       -> the calibrated scoring band (from instructor clips)
+     fam: "control" | "stillness" | "symmetry"
+       -> which quality meter this check feeds
+     cue:  what Kaia says aloud when this check is off
+     good: what Kaia says when the whole move is clean (rotates)
+     rx:   the prescription shown in review when this is the weak point
+   =================================================================== */
 const MOVES = {
   // ---------- SUPINE & UPPER-BODY FOUNDATIONS ----------
   overhead: {
-    name:"OVERHEAD", sub:"supine · side", conf:"med",
+    name:"Overhead", sub:"supine · side", conf:"med",
     phases:["lift","over","lower","return"],
     detect:(a)=> a.lying && a.inverted && a.legAngle>55,
     checks:[
-      {id:"invert",label:"Hips over head", read:a=>a.legAngle, target:55, ok:22, bad:45, tip:"Send the thighs up and over, hips lifting."},
-      {id:"legsLong",label:"Legs long", read:a=>a.kneeAngle, target:178, ok:14, bad:40, tip:"Keep the legs straight and together."},
-      {id:"control",label:"Controlled", read:a=>a.pelvisMove, target:0, ok:6, bad:20, tip:"Lower with control, vertebra by vertebra."},
+      {id:"invert",label:"Hips over head", fam:"control", read:a=>a.legAngle, target:55, ok:22, bad:45, cue:"Send the thighs up and over, hips lifting.", good:"The hips float cleanly up and over.", rx:"Three slow lifts, pausing where the hips feel light."},
+      {id:"legsLong",label:"Legs long", fam:"control", read:a=>a.kneeAngle, target:178, ok:14, bad:40, cue:"Keep the legs straight and together.", good:"Legs stay long and joined.", rx:"Five reps with a soft block between the ankles."},
+      {id:"control",label:"Controlled", fam:"stillness", read:a=>a.pelvisMove, target:0, ok:6, bad:20, cue:"Lower vertebra by vertebra, with control.", good:"The roll-down is slow and articulate.", rx:"Halve the tempo on the way down, four counts."},
     ],
-    tipGood:"Thighs to the sky, legs long, rolling down with control.",
   },
   coordination: {
-    name:"COORDINATION", sub:"supine · top-down", conf:"med",
+    name:"Coordination", sub:"supine · top-down", conf:"med",
     phases:["curl","open","close","bend"],
     detect:(a)=> a.lying && a.curlUp && a.kneeMoving && a.legAngle<40 && a.armPump<3,
     checks:[
-      {id:"curl",label:"Curl held", read:a=>a.curlHeight, kind:"min", min:0.08, tip:"Hold the curl — don't drop the chest on the open."},
-      {id:"legAngle",label:"Legs low diagonal", read:a=>a.legAngle, target:20, ok:14, bad:35, tip:"Reach the legs long on a low diagonal."},
-      {id:"width",label:"Open in frame", read:a=>a.sym, kind:"min", min:70, tip:"Open the legs no wider than the reformer frame."},
-      {id:"core",label:"Core steady", read:a=>a.pelvisTilt, target:0, ok:8, bad:20, tip:"Keep the ribs down and powerhouse engaged."},
+      {id:"curl",label:"Curl held", fam:"control", read:a=>a.curlHeight, kind:"min", min:0.08, cue:"Hold the curl — don't drop the chest on the open.", good:"The curl stays high through the whole sequence.", rx:"Three curl-ups with a five-breath hold at the top."},
+      {id:"legAngle",label:"Legs low diagonal", fam:"control", read:a=>a.legAngle, target:20, ok:14, bad:35, cue:"Reach the legs long on a low diagonal.", good:"Legs reach long on a steady diagonal.", rx:"Keep the legs higher at first, lower only as the core holds."},
+      {id:"width",label:"Open in frame", fam:"symmetry", read:a=>a.sym, kind:"min", min:70, cue:"Open the legs no wider than the reformer frame.", good:"The open stays neat, inside the frame.", rx:"Open to a hand's width at first, then build."},
+      {id:"core",label:"Core steady", fam:"stillness", read:a=>a.pelvisTilt, target:0, ok:8, bad:20, cue:"Keep the ribs down and the powerhouse engaged.", good:"The centre stays quiet and strong.", rx:"Ten breaths with hands on the ribs before you begin."},
     ],
-    tipGood:"Sharp sequence — curl held, arms and legs as one.",
   },
   hundred: {
-    name:"THE HUNDRED", sub:"supine · side", conf:"high",
+    name:"The Hundred", sub:"supine · side", conf:"high",
     phases:["lift","pump","breathe","hold"],
     detect:(a)=> a.lying && a.curlUp && a.legAngle<55 && !a.plank && a.armPump>=3,
     checks:[
-      {id:"legs", label:"Legs lifted", read:a=>a.legAngle, kind:"range", min:15, max:55, tip:"Straight legs on a low diagonal, or tabletop to regress — both fine."},
-      {id:"curl", label:"Chest curl", read:a=>a.curlHeight, kind:"min", min:0.10, tip:"Curl head & chest up — gaze to your navel."},
-      {id:"ribs", label:"Ribs down", read:a=>a.pelvisTilt, target:0, ok:7, bad:18, tip:"Knit the ribs down, keep the low back supported."},
-      {id:"pump", label:"Arm pump", read:a=>a.armPump, kind:"min", min:4, tip:"Pump the arms from the back, long and straight."},
+      {id:"legs", label:"Legs lifted", fam:"control", read:a=>a.legAngle, kind:"range", min:15, max:55, cue:"Straight legs on a low diagonal — or tabletop if the back strains.", good:"The legs hold a steady, honest line.", rx:"Tabletop legs for two sets of ten breaths, then extend."},
+      {id:"curl", label:"Chest curl", fam:"control", read:a=>a.curlHeight, kind:"min", min:0.10, cue:"Curl the head and chest up — gaze to the navel.", good:"The curl stays high through the breath.", rx:"Three curl-ups with a five-breath hold at the top."},
+      {id:"ribs", label:"Ribs down", fam:"stillness", read:a=>a.pelvisTilt, target:0, ok:7, bad:18, cue:"Knit the ribs down, keep the low back supported.", good:"Ribs stay knitted, the back supported.", rx:"Ten breaths with hands on the ribs before you begin."},
+      {id:"pump", label:"Arm pump", fam:"control", read:a=>a.armPump, kind:"min", min:4, cue:"Pump the arms from the back, long and straight.", good:"A steady pump, driven from the back.", rx:"Ten breaths of pumping with lighter straps."},
     ],
-    tipGood:"Strong curl, legs at 45°, breathing 5 in / 5 out.",
   },
   footwork: {
-    name:"FOOTWORK", sub:"supine · side", conf:"high",
+    name:"Footwork", sub:"supine · side", conf:"high",
     phases:["set","press","hold","return"],
     detect:(a)=> a.lying && a.kneeMoving && !a.plank && !a.curlUp && a.legAngle<40,
     checks:[
-      {id:"knee", label:"Knee bend", read:a=>a.kneeAngle, kind:"range", min:70, max:178, tip:"Bend knees to ~75°, then press to nearly straight."},
-      {id:"spine",label:"Neutral spine", read:a=>a.pelvisTilt, target:0, ok:6, bad:16, tip:"Keep a small gap under your low back — stay neutral."},
-      {id:"track",label:"Knees track", read:a=>a.kneeValgus, target:0, ok:5, bad:15, tip:"Track knees over your toes, don't let them fall in."},
-      {id:"still",label:"Pelvis still", read:a=>a.pelvisMove, target:0, ok:4, bad:14, tip:"Move the carriage without rocking your pelvis."},
+      {id:"knee", label:"Knee bend", fam:"control", read:a=>a.kneeAngle, kind:"range", min:70, max:178, cue:"Knees to ninety, then press long.", good:"The knees travel the full range, bend to long.", rx:"Five slow presses, a full ninety at the bar each time."},
+      {id:"spine",label:"Neutral spine", fam:"stillness", read:a=>a.pelvisTilt, target:0, ok:6, bad:16, cue:"A small space under the low back — stay neutral.", good:"The spine stays neutral as the legs work.", rx:"Drop one spring and hold neutral for five reps."},
+      {id:"track",label:"Knees track", fam:"symmetry", read:a=>a.kneeValgus, target:0, ok:5, bad:15, cue:"Track the knees over the second toe.", good:"Knees track true over the toes.", rx:"Five presses with a soft ball between the heels."},
+      {id:"still",label:"Pelvis still", fam:"stillness", read:a=>a.pelvisMove, target:0, ok:4, bad:14, cue:"Move the carriage, not the pelvis.", good:"The pelvis stays quiet while the carriage moves.", rx:"Half the tempo: a four-count out, a four-count home."},
     ],
-    tipGood:"Smooth tempo — knees to 90°, press long, pelvis quiet.",
   },
   rowing: {
-    name:"ROWING", sub:"seated · side", conf:"approx",
+    name:"Rowing", sub:"seated · side", conf:"approx",
     phases:["reach","pull","circle","return"],
     detect:(a)=> a.seated && a.torsoLean<35 && a.armPump>=2 && a.legAngle<30,
     checks:[
-      {id:"spine",label:"Spine tall", read:a=>a.torsoLean, target:0, ok:12, bad:35, tip:"Grow tall through the spine on the reach."},
-      {id:"arms",label:"Arm range", read:a=>a.armRaise, kind:"min", min:30, tip:"Reach the arms their full range, from the back."},
-      {id:"shoulders",label:"Shoulders down", read:a=>a.shoulderWrist, target:0, ok:20, bad:60, tip:"Keep the shoulders drawing down, not up to the ears."},
+      {id:"spine",label:"Spine tall", fam:"control", read:a=>a.torsoLean, target:0, ok:12, bad:35, cue:"Grow tall through the spine on the reach.", good:"A tall, lifted spine throughout.", rx:"Three reaches pausing at full length before the pull."},
+      {id:"arms",label:"Arm range", fam:"control", read:a=>a.armRaise, kind:"min", min:30, cue:"Reach the arms their full range, from the back.", good:"The arms move their full range from the back.", rx:"Five reaches with lighter straps, feeling the back work."},
+      {id:"shoulders",label:"Shoulders down", fam:"stillness", read:a=>a.shoulderWrist, target:0, ok:20, bad:60, cue:"Draw the shoulders down, not up to the ears.", good:"The shoulders stay quiet and down.", rx:"Pause at the top of each pull, slide the blades down."},
     ],
-    tipGood:"Tall spine, arms moving from the back, shoulders quiet.",
   },
 
-  // ---------- LONG BOX & EXTENSION (prone/back-extension) ----------
+  // ---------- LONG BOX & EXTENSION ----------
   swan: {
-    name:"SWAN", sub:"long box · side", conf:"med",
+    name:"Swan", sub:"long box · side", conf:"med",
     phases:["set","extend","hold","lower"],
     detect:(a)=> a.prone && a.spineExt>18 && a.legAngle<25,
     checks:[
-      {id:"ext",label:"Spine extension", read:a=>a.spineExt, kind:"range", min:18, max:38, tip:"Lift the chest into a long back extension."},
-      {id:"neck",label:"Neck in line", read:a=>a.shoulderWrist, target:0, ok:22, bad:55, tip:"Keep the neck long, gaze down not up."},
-      {id:"legs",label:"Legs lengthened", read:a=>a.kneeAngle, target:175, ok:14, bad:40, tip:"Legs together and long, pubic bone pressing down."},
+      {id:"ext",label:"Spine extension", fam:"control", read:a=>a.spineExt, kind:"range", min:18, max:38, cue:"Lift the chest into a long back extension.", good:"A long, even extension through the whole spine.", rx:"Three lifts only to where it stays pain-free, then hold."},
+      {id:"neck",label:"Neck in line", fam:"control", read:a=>a.shoulderWrist, target:0, ok:22, bad:55, cue:"Keep the neck long — gaze down, not up.", good:"The neck stays long, in line with the spine.", rx:"Fix the gaze a metre ahead on the floor as you lift."},
+      {id:"legs",label:"Legs lengthened", fam:"control", read:a=>a.kneeAngle, target:175, ok:14, bad:40, cue:"Legs together and long, pubic bone pressing down.", good:"Legs stay long and joined, anchored down.", rx:"Squeeze a block between the ankles for five lifts."},
     ],
-    tipGood:"Long back extension, chest lifting, neck in line with the spine.",
   },
   pullingstraps: {
-    name:"PULLING STRAPS", sub:"long box · side", conf:"med",
+    name:"Pulling Straps", sub:"long box · side", conf:"med",
     phases:["hang","pull","lift","return"],
     detect:(a)=> a.prone && a.spineExt<=18 && a.armPump>=1,
     checks:[
-      {id:"blades",label:"Shoulder blades", read:a=>a.armRaise, kind:"min", min:25, tip:"Pull the shoulder blades onto the back as the arms rise."},
-      {id:"chest",label:"Chest lifts", read:a=>a.spineExt, target:20, ok:14, bad:38, tip:"Lift the chest into extension as you pull."},
-      {id:"neck",label:"Neck long", read:a=>a.shoulderWrist, target:0, ok:22, bad:55, tip:"Eyes to the base of the wall, neck long."},
-      {id:"legs",label:"Legs together", read:a=>a.kneeAngle, target:175, ok:16, bad:42, tip:"Legs together and lengthened throughout."},
+      {id:"blades",label:"Shoulder blades", fam:"control", read:a=>a.armRaise, kind:"min", min:25, cue:"Draw the shoulder blades onto the back as the arms rise.", good:"The blades draw down the back as you pull.", rx:"Three slow pulls feeling the blades slide first."},
+      {id:"chest",label:"Chest lifts", fam:"control", read:a=>a.spineExt, target:20, ok:14, bad:38, cue:"Lift the chest into extension as you pull.", good:"The chest lifts cleanly into the pull.", rx:"Pause at the top of each pull, chest open, for a breath."},
+      {id:"neck",label:"Neck long", fam:"control", read:a=>a.shoulderWrist, target:0, ok:22, bad:55, cue:"Eyes to the base of the wall, neck long.", good:"The neck stays long throughout.", rx:"Set the gaze low and keep it there through the set."},
+      {id:"legs",label:"Legs together", fam:"symmetry", read:a=>a.kneeAngle, target:175, ok:16, bad:42, cue:"Legs together and lengthened throughout.", good:"Legs stay long and joined.", rx:"A block between the ankles for the whole set."},
     ],
-    tipGood:"Pull from the back, chest lifting, legs long and together.",
   },
   backstroke: {
-    name:"BACKSTROKE", sub:"long box · side", conf:"approx",
+    name:"Backstroke", sub:"long box · side", conf:"approx",
     phases:["curl","reach","circle","return"],
     detect:(a)=> a.lying && a.curlUp && a.armPump>=2 && a.legAngle>30 && a.legAngle<80 && !a.inverted,
     checks:[
-      {id:"curl",label:"Curl held", read:a=>a.curlHeight, kind:"min", min:0.08, tip:"Hold the upper-body curl throughout."},
-      {id:"reach",label:"Arm/leg reach", read:a=>a.legAngle, target:55, ok:18, bad:40, tip:"Reach the arms and legs to the high diagonal."},
-      {id:"core",label:"Core control", read:a=>a.pelvisTilt, target:0, ok:8, bad:22, tip:"Keep the ribs knit and lower back supported."},
+      {id:"curl",label:"Curl held", fam:"control", read:a=>a.curlHeight, kind:"min", min:0.08, cue:"Hold the upper-body curl throughout.", good:"The curl holds steady through the circle.", rx:"Three held curls before adding the arms and legs."},
+      {id:"reach",label:"Arm/leg reach", fam:"control", read:a=>a.legAngle, target:55, ok:18, bad:40, cue:"Reach the arms and legs to the high diagonal.", good:"A long reach to the high diagonal.", rx:"Reach to half range at first, then lengthen."},
+      {id:"core",label:"Core control", fam:"stillness", read:a=>a.pelvisTilt, target:0, ok:8, bad:22, cue:"Keep the ribs knit and the low back supported.", good:"The centre stays controlled and quiet.", rx:"Smaller circles until the ribs stay down."},
     ],
-    tipGood:"Curl held, arms and legs reaching and circling as one.",
   },
   teaser: {
-    name:"TEASER", sub:"long box · side", conf:"high",
+    name:"Teaser", sub:"long box · side", conf:"high",
     phases:["lift","balance","hold","lower"],
     detect:(a)=> a.seated && a.legAngle>25 && a.legAngle<70 && a.trunkThigh<120 && !a.kneeMoving,
     checks:[
-      {id:"legs", label:"Legs 45°", read:a=>a.legAngle, target:45, ok:10, bad:28, tip:"Float the legs to a clean 45° V."},
-      {id:"vee",  label:"Trunk–thigh V", read:a=>a.trunkThigh, kind:"range", min:72, max:92, tip:"Lean the trunk back into a tight V with the thighs."},
-      {id:"straight",label:"Legs straight", read:a=>a.kneeAngle, target:178, ok:12, bad:35, tip:"Lengthen the legs fully — reach through the toes."},
-      {id:"balance",label:"Balanced", read:a=>a.swayV, target:0, ok:6, bad:18, tip:"Balance on the sit bones — stop the rocking."},
+      {id:"legs", label:"Legs 45°", fam:"control", read:a=>a.legAngle, target:45, ok:10, bad:28, cue:"Float the legs to a clean forty-five.", good:"The legs float at a clean forty-five.", rx:"Three teasers with bent knees, then lengthen."},
+      {id:"vee",  label:"Trunk–thigh V", fam:"control", read:a=>a.trunkThigh, kind:"range", min:72, max:92, cue:"Lean back until trunk and thighs make a tight V.", good:"A clean V, trunk and thighs balanced.", rx:"Hold the V for three breaths, three times."},
+      {id:"straight",label:"Legs straight", fam:"control", read:a=>a.kneeAngle, target:178, ok:12, bad:35, cue:"Lengthen the legs fully — reach through the toes.", good:"Legs reach long through the toes.", rx:"Point and flex five times in the V before lengthening."},
+      {id:"balance",label:"Balanced", fam:"stillness", read:a=>a.swayV, target:0, ok:6, bad:18, cue:"Balance on the sit bones — stop the rocking.", good:"Balanced and quiet on the sit bones.", rx:"Three slow rolls to balance, holding each for three breaths."},
     ],
-    tipGood:"Clean V — 45° legs, long spine, balanced on the sit bones.",
   },
   horseback: {
-    name:"HORSEBACK", sub:"long box · side", conf:"approx",
+    name:"Horseback", sub:"long box · side", conf:"approx",
     phases:["set","press","hold","return"],
     detect:(a)=> a.seated && a.torsoLean<30 && a.kneeAngle<140 && a.legAngle<30 && a.armRaise>10,
     checks:[
-      {id:"seat",label:"Light seat", read:a=>a.pelvisMove, target:0, ok:8, bad:22, tip:"Stay lifted off the box, squeezing the inner thighs."},
-      {id:"spine",label:"Spine lifted", read:a=>a.torsoLean, target:0, ok:14, bad:35, tip:"Keep the spine tall and lifted."},
-      {id:"arms",label:"Arms steady", read:a=>a.armRaise, target:30, ok:18, bad:45, tip:"Hold the arms steady at height."},
+      {id:"seat",label:"Light seat", fam:"stillness", read:a=>a.pelvisMove, target:0, ok:8, bad:22, cue:"Stay lifted off the box, squeezing the inner thighs.", good:"A light, lifted seat throughout.", rx:"Hold the lift for three breaths before you move the arms."},
+      {id:"spine",label:"Spine lifted", fam:"control", read:a=>a.torsoLean, target:0, ok:14, bad:35, cue:"Keep the spine tall and lifted.", good:"The spine stays tall and lifted.", rx:"Grow a little taller on each exhale."},
+      {id:"arms",label:"Arms steady", fam:"control", read:a=>a.armRaise, target:30, ok:18, bad:45, cue:"Hold the arms steady at height.", good:"The arms stay steady and level.", rx:"Hold the arm position for five breaths, no drift."},
     ],
-    tipGood:"Lifted seat, inner thighs squeezing, spine tall.",
   },
 
   // ---------- CARRIAGE FLOW & SEATED BOX ----------
   longstretch: {
-    name:"LONG STRETCH", sub:"plank · side", conf:"high",
+    name:"Long Stretch", sub:"plank · side", conf:"high",
     phases:["plank","press","return","hold"],
     detect:(a)=> a.plank && a.hipPike<22,
     checks:[
-      {id:"line", label:"Straight line", read:a=>a.plankBend, target:0, ok:6, bad:20, tip:"One rigid line head to heels — no sag or pike."},
-      {id:"shoulder",label:"Shoulder o/ wrist", read:a=>a.shoulderWrist, target:0, ok:14, bad:45, tip:"Stack shoulders over wrists."},
-      {id:"hip", label:"Hips level", read:a=>a.hipPike, target:0, ok:8, bad:26, tip:"Don't let the hips pike up or drop."},
-      {id:"elbow",label:"Elbows long", read:a=>a.elbowAngle, target:178, ok:12, bad:35, tip:"Keep the elbows long, don't sink into the shoulders."},
+      {id:"line", label:"Straight line", fam:"stillness", read:a=>a.plankBend, target:0, ok:6, bad:20, cue:"One line, head to heels — no sag, no pike.", good:"One long line, head to heels.", rx:"Three twenty-second planks on the frame before the carriage."},
+      {id:"shoulder",label:"Shoulder o/ wrist", fam:"control", read:a=>a.shoulderWrist, target:0, ok:14, bad:45, cue:"Stack the shoulders over the wrists.", good:"Shoulders stack over the wrists.", rx:"Five presses moving only an inch, shoulders stacked."},
+      {id:"hip", label:"Hips level", fam:"stillness", read:a=>a.hipPike, target:0, ok:8, bad:26, cue:"Hips level — don't pike up or drop.", good:"The hips stay level.", rx:"Drop to one red and hold level for five presses."},
+      {id:"elbow",label:"Elbows long", fam:"control", read:a=>a.elbowAngle, target:178, ok:12, bad:35, cue:"Long arms — lift out of the shoulders.", good:"Elbows long, lifted out of the shoulders.", rx:"Five shoulder push-ups on the frame first."},
     ],
-    tipGood:"Solid plank — one long line, shoulders over wrists.",
   },
   elephant: {
-    name:"ELEPHANT", sub:"pike · side", conf:"high",
+    name:"Elephant", sub:"pike · side", conf:"high",
     phases:["set","press","return","hold"],
     detect:(a)=> a.plank && a.hipPike>=22,
     checks:[
-      {id:"pike",label:"Hips high", read:a=>a.hipPike, kind:"range", min:48, max:68, tip:"Lift the hips high into a deep pike."},
-      {id:"vee",label:"Trunk–thigh ~80°", read:a=>a.trunkThigh, target:80, ok:16, bad:40, tip:"Fold deep — thighs toward the torso."},
-      {id:"heels",label:"Heels down", read:a=>a.kneeAngle, target:178, ok:14, bad:40, tip:"Press the heels down, legs long."},
-      {id:"core",label:"Press from core", read:a=>a.pelvisMove, target:0, ok:8, bad:24, tip:"Drive the carriage from the core, not the legs."},
+      {id:"pike",label:"Hips high", fam:"control", read:a=>a.hipPike, kind:"range", min:48, max:68, cue:"Lift the hips high into a deep pike.", good:"The hips lift high into a clean pike.", rx:"Three lifts holding the top of the pike for a breath."},
+      {id:"vee",label:"Trunk–thigh ~80°", fam:"control", read:a=>a.trunkThigh, target:80, ok:16, bad:40, cue:"Fold deep — thighs toward the torso.", good:"A deep fold, thighs drawing in.", rx:"Fold a little deeper each rep, keeping the back flat."},
+      {id:"heels",label:"Heels down", fam:"control", read:a=>a.kneeAngle, target:178, ok:14, bad:40, cue:"Press the heels down, legs long.", good:"Heels press down, legs stay long.", rx:"Five presses reaching the heels under the bar."},
+      {id:"core",label:"Press from core", fam:"stillness", read:a=>a.pelvisMove, target:0, ok:8, bad:24, cue:"Drive the carriage from the core, not the legs.", good:"The carriage moves from a quiet, strong core.", rx:"Smaller presses, feeling the abdominals start each one."},
     ],
-    tipGood:"Hips high, flat back, heels pressing, moving from the core.",
   },
   stomachmassage: {
-    name:"STOMACH MASSAGE", sub:"seated · side", conf:"approx",
+    name:"Stomach Massage", sub:"seated · side", conf:"approx",
     phases:["round","press","hold","return"],
     detect:(a)=> a.seated && a.kneeMoving && a.torsoLean>15 && a.legAngle<30,
     checks:[
-      {id:"curve",label:"Round C-curve", read:a=>a.torsoLean, target:35, ok:16, bad:40, tip:"Round the low back into a deep C-curve."},
-      {id:"knee",label:"Knee range", read:a=>a.kneeAngle, kind:"range", min:85, max:175, tip:"Press to nearly straight, bend back to ~90°."},
-      {id:"lift",label:"Lifted off seat", read:a=>a.pelvisMove, target:0, ok:10, bad:26, tip:"Stay lifted out of the hips, heels up."},
+      {id:"curve",label:"Round C-curve", fam:"control", read:a=>a.torsoLean, target:35, ok:16, bad:40, cue:"Round the low back into a deep C-curve.", good:"A deep, even C-curve.", rx:"Hold the C-curve for three breaths before pressing."},
+      {id:"knee",label:"Knee range", fam:"control", read:a=>a.kneeAngle, kind:"range", min:85, max:175, cue:"Press to nearly straight, bend back to ninety.", good:"The legs travel the full range.", rx:"Five slow presses, a full bend each time."},
+      {id:"lift",label:"Lifted off seat", fam:"stillness", read:a=>a.pelvisMove, target:0, ok:10, bad:26, cue:"Stay lifted out of the hips, heels up.", good:"Lifted out of the hips throughout.", rx:"Hold the lift for three breaths before you move."},
     ],
-    tipGood:"Deep C-curve, pressing long and controlling the return.",
   },
   shortbox: {
-    name:"SHORT BOX", sub:"seated · side", conf:"approx",
+    name:"Short Box", sub:"seated · side", conf:"approx",
     phases:["set","move","hold","return"],
     detect:(a)=> a.seated && a.torsoLean>=20 && !a.kneeMoving && a.legAngle<25,
     checks:[
-      {id:"length",label:"Spine length", read:a=>a.spineExt, kind:"min", min:4, tip:"Lengthen before you round, hinge or side-bend."},
-      {id:"anchor",label:"Feet anchored", read:a=>a.pelvisMove, target:0, ok:8, bad:24, tip:"Keep the feet anchored, pelvis stable."},
-      {id:"control",label:"Controlled move", read:a=>a.swayV, target:0, ok:10, bad:28, tip:"Move with control through the spine."},
+      {id:"length",label:"Spine length", fam:"control", read:a=>a.spineExt, kind:"min", min:4, cue:"Lengthen before you round, hinge, or side-bend.", good:"The spine lengthens before it moves.", rx:"Grow tall for a full breath before each movement."},
+      {id:"anchor",label:"Feet anchored", fam:"stillness", read:a=>a.pelvisMove, target:0, ok:8, bad:24, cue:"Keep the feet anchored, pelvis stable.", good:"The base stays anchored and stable.", rx:"Press the feet down hard before you move the spine."},
+      {id:"control",label:"Controlled move", fam:"control", read:a=>a.swayV, target:0, ok:10, bad:28, cue:"Move with control through the spine.", good:"A controlled articulation through the spine.", rx:"Halve the range, then build it back with control."},
     ],
-    tipGood:"Length through the spine, feet anchored, controlled articulation.",
   },
   shortspine: {
-    name:"SHORT SPINE", sub:"supine · side", conf:"med",
+    name:"Short Spine", sub:"supine · side", conf:"med",
     phases:["reach","lift","roll","return"],
     detect:(a)=> a.lying && a.inverted && a.legAngle>45 && a.legAngle<=55,
     checks:[
-      {id:"roll",label:"Articulate spine", read:a=>a.legAngle, target:60, ok:18, bad:40, tip:"Roll up and over, articulating the spine."},
-      {id:"control",label:"Controlled", read:a=>a.pelvisMove, target:0, ok:8, bad:24, tip:"Roll down one vertebra at a time."},
-      {id:"legs",label:"Legs long", read:a=>a.kneeAngle, target:170, ok:18, bad:45, tip:"Keep the legs long through the roll."},
+      {id:"roll",label:"Articulate spine", fam:"control", read:a=>a.legAngle, target:60, ok:18, bad:40, cue:"Roll up and over, articulating the spine.", good:"A smooth articulation up and over.", rx:"Pause halfway up and down, feeling each vertebra."},
+      {id:"control",label:"Controlled", fam:"stillness", read:a=>a.pelvisMove, target:0, ok:8, bad:24, cue:"Roll down one vertebra at a time.", good:"The roll-down stays slow and articulate.", rx:"Four-count roll-down, no dropping."},
+      {id:"legs",label:"Legs long", fam:"control", read:a=>a.kneeAngle, target:170, ok:18, bad:45, cue:"Keep the legs long through the roll.", good:"Legs stay long through the roll.", rx:"Reach the heels to the ceiling throughout."},
     ],
-    tipGood:"Smooth spinal articulation up and over, controlled roll-down.",
   },
 
   // ---------- ARTICULATION, KNEELING & ADVANCED ----------
   semicircle: {
-    name:"SEMI-CIRCLE", sub:"supine · side", conf:"med",
+    name:"Semi-Circle", sub:"supine · side", conf:"med",
     phases:["down","press","arch","return"],
     detect:(a)=> a.lying && a.inverted && a.legAngle<=45 && a.kneeAngle<150,
     checks:[
-      {id:"artic",label:"Pelvis articulates", read:a=>a.pelvisMove, kind:"min", min:4, tip:"Roll the pelvis up and down through the spine."},
-      {id:"shoulders",label:"Shoulders grounded", read:a=>a.shoulderWrist, target:0, ok:20, bad:55, tip:"Keep the shoulders grounded and still."},
-      {id:"smooth",label:"Smooth arc", read:a=>a.swayV, target:0, ok:12, bad:30, tip:"Move through one smooth arc, no jerks."},
+      {id:"artic",label:"Pelvis articulates", fam:"control", read:a=>a.pelvisMove, kind:"min", min:4, cue:"Roll the pelvis up and down through the spine.", good:"The pelvis articulates smoothly.", rx:"Smaller arcs, feeling each vertebra move."},
+      {id:"shoulders",label:"Shoulders grounded", fam:"stillness", read:a=>a.shoulderWrist, target:0, ok:20, bad:55, cue:"Keep the shoulders grounded and still.", good:"The shoulders stay grounded.", rx:"Press the upper arms down before each arc."},
+      {id:"smooth",label:"Smooth arc", fam:"control", read:a=>a.swayV, target:0, ok:12, bad:30, cue:"Move through one smooth arc, no jerks.", good:"One smooth, unbroken arc.", rx:"Halve the tempo and keep it even."},
     ],
-    tipGood:"Smooth pelvic arc, shoulders grounded, spine articulating.",
   },
   chestexpansion: {
-    name:"CHEST EXPANSION", sub:"kneeling · side", conf:"med",
+    name:"Chest Expansion", sub:"kneeling · side", conf:"med",
     phases:["set","pull","hold","return"],
     detect:(a)=> a.seated && a.torsoLean<18 && a.kneeAngle<130 && a.armPump>=1,
     checks:[
-      {id:"upright",label:"Upright trunk", read:a=>a.torsoLean, target:0, ok:12, bad:30, tip:"Keep the trunk upright, hips over knees."},
-      {id:"pull",label:"Arms pull back", read:a=>a.armRaise, kind:"min", min:15, tip:"Draw the arms straight back, opening the chest."},
-      {id:"neck",label:"Neck long", read:a=>a.shoulderWrist, target:0, ok:20, bad:50, tip:"Keep the neck long as the chest opens."},
+      {id:"upright",label:"Upright trunk", fam:"control", read:a=>a.torsoLean, target:0, ok:12, bad:30, cue:"Keep the trunk upright, hips over knees.", good:"The trunk stays tall, hips stacked.", rx:"Set tall over the knees before each pull."},
+      {id:"pull",label:"Arms pull back", fam:"control", read:a=>a.armRaise, kind:"min", min:15, cue:"Draw the arms straight back, opening the chest.", good:"The arms draw cleanly back from the back.", rx:"Pause with arms back, chest open, for a breath."},
+      {id:"neck",label:"Neck long", fam:"stillness", read:a=>a.shoulderWrist, target:0, ok:20, bad:50, cue:"Keep the neck long as the chest opens.", good:"The neck stays long as the chest opens.", rx:"Lengthen the crown up before you pull."},
     ],
-    tipGood:"Upright, chest open, arms drawing straight back from the back.",
   },
   thighstretch: {
-    name:"THIGH STRETCH", sub:"kneeling · side", conf:"med",
+    name:"Thigh Stretch", sub:"kneeling · side", conf:"med",
     phases:["set","hinge","hold","return"],
     detect:(a)=> a.seated && a.kneeAngle<120 && a.torsoLean>10 && a.armRaise<15,
     checks:[
-      {id:"line",label:"Knee-hip-shoulder line", read:a=>a.plankBend, target:0, ok:10, bad:28, tip:"Hinge back as one line from knees to head."},
-      {id:"neutral",label:"Neutral spine", read:a=>a.spineExt, target:0, ok:12, bad:30, tip:"Don't arch the low back — stay long."},
-      {id:"control",label:"Controlled", read:a=>a.swayV, target:0, ok:10, bad:28, tip:"Control the hinge back and the return."},
+      {id:"line",label:"Knee-hip-shoulder line", fam:"control", read:a=>a.plankBend, target:0, ok:10, bad:28, cue:"Hinge back as one line, knees to head.", good:"One long line hinging back.", rx:"Hinge only to where the line holds, then build."},
+      {id:"neutral",label:"Neutral spine", fam:"stillness", read:a=>a.spineExt, target:0, ok:12, bad:30, cue:"Don't arch the low back — stay long.", good:"The spine stays neutral through the hinge.", rx:"Knit the ribs before you hinge back."},
+      {id:"control",label:"Controlled", fam:"control", read:a=>a.swayV, target:0, ok:10, bad:28, cue:"Control the hinge back and the return.", good:"A controlled hinge, controlled return.", rx:"Four counts back, four counts up."},
     ],
-    tipGood:"One long line hinging back, neutral spine, controlled.",
   },
   snaketwist: {
-    name:"SNAKE & TWIST", sub:"plank · side", conf:"approx",
+    name:"Snake & Twist", sub:"plank · side", conf:"approx",
     phases:["spiral","press","lift","return"],
     detect:(a)=> a.plank && a.sym<70,
     checks:[
-      {id:"spiral",label:"Spiral control", read:a=>a.sym, kind:"min", min:40, tip:"Spiral with control, no collapse."},
-      {id:"shoulders",label:"Shoulder stability", read:a=>a.shoulderWrist, target:0, ok:20, bad:55, tip:"Keep the supporting shoulder stable."},
-      {id:"core",label:"Core drives", read:a=>a.hipPike, target:0, ok:14, bad:40, tip:"Drive the movement from the core."},
+      {id:"spiral",label:"Spiral control", fam:"control", read:a=>a.sym, kind:"min", min:40, cue:"Spiral with control, no collapse.", good:"A controlled spiral, no collapse.", rx:"Smaller spirals until the shoulders stay stable."},
+      {id:"shoulders",label:"Shoulder stability", fam:"stillness", read:a=>a.shoulderWrist, target:0, ok:20, bad:55, cue:"Keep the supporting shoulder stable.", good:"The supporting shoulder stays strong.", rx:"Hold a side plank for three breaths each side first."},
+      {id:"core",label:"Core drives", fam:"control", read:a=>a.hipPike, target:0, ok:14, bad:40, cue:"Drive the movement from the core.", good:"The movement is core-driven.", rx:"Initiate each spiral from the waist, not the arm."},
     ],
-    tipGood:"Controlled spiral, stable shoulders, core-driven.",
   },
   corkscrew: {
-    name:"CORKSCREW / TICK TOCK", sub:"supine · side", conf:"approx",
+    name:"Corkscrew / Tick-Tock", sub:"supine · side", conf:"approx",
     phases:["lift","circle","over","return"],
     detect:(a)=> a.lying && a.inverted && a.sym<75 && a.legAngle>55,
     checks:[
-      {id:"legs",label:"Legs long", read:a=>a.kneeAngle, target:175, ok:16, bad:42, tip:"Keep the legs long and together through the circle."},
-      {id:"even",label:"Even circle", read:a=>a.sym, kind:"min", min:50, tip:"Circle evenly left and right."},
-      {id:"control",label:"Controlled", read:a=>a.pelvisMove, target:0, ok:10, bad:28, tip:"Control the circle from the core, no swinging."},
+      {id:"legs",label:"Legs long", fam:"control", read:a=>a.kneeAngle, target:175, ok:16, bad:42, cue:"Keep the legs long and together through the circle.", good:"Legs stay long and joined.", rx:"A block between the ankles for five circles."},
+      {id:"even",label:"Even circle", fam:"symmetry", read:a=>a.sym, kind:"min", min:50, cue:"Circle evenly, left and right.", good:"The circle stays even both ways.", rx:"Smaller even circles before widening."},
+      {id:"control",label:"Controlled", fam:"stillness", read:a=>a.pelvisMove, target:0, ok:10, bad:28, cue:"Control the circle from the core, no swinging.", good:"A controlled circle from the core.", rx:"Halve the size, keep the pelvis anchored."},
     ],
-    tipGood:"Long legs, even controlled circles from the core.",
   },
   controlbalance: {
-    name:"CONTROL BALANCE", sub:"supine · side", conf:"approx",
+    name:"Control Balance", sub:"supine · side", conf:"approx",
     phases:["lift","split","switch","return"],
     detect:(a)=> a.lying && a.inverted && a.sym<70 && a.kneeAngle>150,
     checks:[
-      {id:"split",label:"Split reach", read:a=>a.legAngle, target:80, ok:18, bad:45, tip:"Reach one leg to the ceiling, one away."},
-      {id:"straight",label:"Legs straight", read:a=>a.kneeAngle, target:178, ok:14, bad:38, tip:"Keep both legs straight."},
-      {id:"stable",label:"Stable base", read:a=>a.pelvisMove, target:0, ok:10, bad:28, tip:"Keep the base stable, no rolling."},
+      {id:"split",label:"Split reach", fam:"control", read:a=>a.legAngle, target:80, ok:18, bad:45, cue:"Reach one leg to the ceiling, one away.", good:"A long split reach.", rx:"Smaller splits, holding each end for a breath."},
+      {id:"straight",label:"Legs straight", fam:"control", read:a=>a.kneeAngle, target:178, ok:14, bad:38, cue:"Keep both legs straight.", good:"Both legs stay long.", rx:"Reach through both heels throughout."},
+      {id:"stable",label:"Stable base", fam:"stillness", read:a=>a.pelvisMove, target:0, ok:10, bad:28, cue:"Keep the base stable, no rolling.", good:"The base stays stable.", rx:"Press the shoulders down before switching legs."},
     ],
-    tipGood:"Long split reach, legs straight, stable through the base.",
   },
 
   // ---------- FINISHERS ----------
   kneestretch: {
-    name:"KNEE STRETCH", sub:"kneeling · side", conf:"med",
+    name:"Knee Stretch", sub:"kneeling · side", conf:"med",
     phases:["set","press","hold","return"],
     detect:(a)=> a.plank===false && a.seated && a.kneeAngle<110 && a.kneeMoving && a.torsoLean<40 && a.legAngle<25,
     checks:[
-      {id:"curve",label:"Spine shape", read:a=>a.spineExt, kind:"range", min:0, max:40, tip:"Hold your round or arched shape as you press."},
-      {id:"press",label:"Press from abs", read:a=>a.pelvisMove, kind:"min", min:4, tip:"Press the carriage with small controlled moves."},
-      {id:"shoulders",label:"Shoulders o/ wrists", read:a=>a.shoulderWrist, target:0, ok:18, bad:48, tip:"Keep the shoulders over the wrists."},
-      {id:"steady",label:"No hip swing", read:a=>a.swayV, target:0, ok:10, bad:28, tip:"No swinging — keep the hips steady."},
+      {id:"curve",label:"Spine shape", fam:"control", read:a=>a.spineExt, kind:"range", min:0, max:40, cue:"Hold your round or arched shape as you press.", good:"The spine shape holds as you press.", rx:"Set the shape and hold it for three presses."},
+      {id:"press",label:"Press from abs", fam:"control", read:a=>a.pelvisMove, kind:"min", min:4, cue:"Press the carriage with small controlled moves.", good:"Small, controlled presses from the centre.", rx:"Tiny presses, feeling the abdominals start each."},
+      {id:"shoulders",label:"Shoulders o/ wrists", fam:"stillness", read:a=>a.shoulderWrist, target:0, ok:18, bad:48, cue:"Keep the shoulders over the wrists.", good:"Shoulders stay stacked over the wrists.", rx:"Reset the stack before each press."},
+      {id:"steady",label:"No hip swing", fam:"stillness", read:a=>a.swayV, target:0, ok:10, bad:28, cue:"No swinging — keep the hips steady.", good:"The hips stay steady.", rx:"Smaller presses until the swing stops."},
     ],
-    tipGood:"Held spine shape, pressing from the abs, no hip swing.",
   },
   running: {
-    name:"RUNNING", sub:"supine · side", conf:"med",
+    name:"Running", sub:"supine · side", conf:"med",
     phases:["lower","lift","switch","flow"],
     detect:(a)=> a.lying && a.kneeMoving && a.sym<78 && a.legAngle>15 && a.legAngle<45 && !a.curlUp,
     checks:[
-      {id:"level",label:"Pelvis level", read:a=>a.pelvisTilt, target:0, ok:8, bad:22, tip:"Keep the pelvis level and still as the heels alternate."},
-      {id:"tempo",label:"Even tempo", read:a=>a.sym, kind:"min", min:40, tip:"Even rhythm, alternating heels smoothly."},
-      {id:"track",label:"Knees track", read:a=>a.kneeValgus, target:0, ok:6, bad:16, tip:"Track the knees over the toes."},
+      {id:"level",label:"Pelvis level", fam:"stillness", read:a=>a.pelvisTilt, target:0, ok:8, bad:22, cue:"Keep the pelvis level as the heels alternate.", good:"The pelvis stays level throughout.", rx:"Slow the alternation until the pelvis quiets."},
+      {id:"tempo",label:"Even tempo", fam:"symmetry", read:a=>a.sym, kind:"min", min:40, cue:"Even rhythm, alternating the heels smoothly.", good:"An even, smooth rhythm.", rx:"Count the tempo aloud to keep it even."},
+      {id:"track",label:"Knees track", fam:"symmetry", read:a=>a.kneeValgus, target:0, ok:6, bad:16, cue:"Track the knees over the toes.", good:"Knees track true over the toes.", rx:"Slow down and watch each knee track."},
     ],
-    tipGood:"Level pelvis, even tempo, knees tracking the toes.",
   },
   pelviclift: {
-    name:"PELVIC LIFT", sub:"supine · side", conf:"med",
+    name:"Pelvic Lift", sub:"supine · side", conf:"med",
     phases:["set","lift","press","roll"],
     detect:(a)=> a.lying && a.inverted===false && a.spineExt>8 && a.legAngle<30 && a.kneeAngle<140,
     checks:[
-      {id:"artic",label:"Spine articulates", read:a=>a.spineExt, kind:"min", min:8, tip:"Roll the hips up, articulating the spine."},
-      {id:"stable",label:"Stable pelvis", read:a=>a.pelvisMove, target:0, ok:8, bad:24, tip:"Press the carriage keeping the pelvis stable."},
-      {id:"shoulders",label:"Shoulders grounded", read:a=>a.shoulderWrist, target:0, ok:20, bad:55, tip:"Keep the shoulders grounded."},
+      {id:"artic",label:"Spine articulates", fam:"control", read:a=>a.spineExt, kind:"min", min:8, cue:"Roll the hips up, articulating the spine.", good:"The spine articulates up, vertebra by vertebra.", rx:"Pause halfway up, feeling each vertebra."},
+      {id:"stable",label:"Stable pelvis", fam:"stillness", read:a=>a.pelvisMove, target:0, ok:8, bad:24, cue:"Press the carriage keeping the pelvis stable.", good:"The pelvis stays stable as you press.", rx:"Hold the lift still for three presses."},
+      {id:"shoulders",label:"Shoulders grounded", fam:"stillness", read:a=>a.shoulderWrist, target:0, ok:20, bad:55, cue:"Keep the shoulders grounded.", good:"The shoulders stay grounded.", rx:"Press the upper arms down before you lift."},
     ],
-    tipGood:"Hips lifting with spinal articulation, pelvis stable, shoulders down.",
   },
 
-  // ---------- ADDED FROM INSTRUCTOR CLIPS (Pass 2) ----------
+  // ---------- FEET IN STRAPS & MORE ----------
   feetinstraps: {
-    name:"FEET IN STRAPS — LEG LIFTS", sub:"supine · straps · side", conf:"med",
+    name:"Feet in Straps — Leg Lifts", sub:"supine · straps · side", conf:"med",
     phases:["set","lower","lift","hold"],
     detect:(a)=> a.lying && !a.curlUp && a.kneeMoving===false && a.legAngle>55 && a.kneeAngle>150,
     checks:[
-      {id:"vertical",label:"Legs lift high", read:a=>a.legAngle, target:85, ok:15, bad:40, tip:"Lift the legs toward vertical, lower with control."},
-      {id:"straight",label:"Legs straight", read:a=>a.kneeAngle, target:175, ok:12, bad:35, tip:"Keep the legs long and straight."},
-      {id:"neutral",label:"Spine neutral", read:a=>a.pelvisTilt, target:0, ok:8, bad:20, tip:"Keep the pelvis anchored, low back quiet."},
+      {id:"vertical",label:"Legs lift high", fam:"control", read:a=>a.legAngle, target:85, ok:15, bad:40, cue:"Lift the legs toward vertical, lower with control.", good:"The legs lift high and lower with control.", rx:"Lower only to where the back stays flat."},
+      {id:"straight",label:"Legs straight", fam:"control", read:a=>a.kneeAngle, target:175, ok:12, bad:35, cue:"Keep the legs long and straight.", good:"Legs stay long and straight.", rx:"Reach through the heels throughout."},
+      {id:"neutral",label:"Spine neutral", fam:"stillness", read:a=>a.pelvisTilt, target:0, ok:8, bad:20, cue:"Keep the pelvis anchored, low back quiet.", good:"The pelvis stays anchored, back quiet.", rx:"Raise the legs higher so the back can stay down."},
     ],
-    tipGood:"Legs lifting high and straight, pelvis anchored, spine neutral.",
   },
   bendstretch: {
-    name:"FEET IN STRAPS — BEND & STRETCH", sub:"supine · straps · side", conf:"med",
+    name:"Feet in Straps — Bend & Stretch", sub:"supine · straps · side", conf:"med",
     phases:["bend","stretch","hold","return"],
     detect:(a)=> a.lying && !a.curlUp && a.kneeMoving && a.legAngle>=15 && a.legAngle<55 && a.inverted===false,
     checks:[
-      {id:"knee",label:"Bend & press", read:a=>a.kneeAngle, kind:"range", min:85, max:172, tip:"Bend knees to ~90°, press to nearly straight."},
-      {id:"legs",label:"Legs on diagonal", read:a=>a.legAngle, target:25, ok:14, bad:35, tip:"Keep the legs on a steady diagonal."},
-      {id:"pelvis",label:"Pelvis still", read:a=>a.pelvisMove, target:0, ok:8, bad:22, tip:"Move from the hips, pelvis quiet."},
+      {id:"knee",label:"Bend & press", fam:"control", read:a=>a.kneeAngle, kind:"range", min:85, max:172, cue:"Bend the knees to ninety, press to nearly straight.", good:"A full bend and a long press.", rx:"Five slow reps, a full ninety each time."},
+      {id:"legs",label:"Legs on diagonal", fam:"control", read:a=>a.legAngle, target:25, ok:14, bad:35, cue:"Keep the legs on a steady diagonal.", good:"The legs hold a steady diagonal.", rx:"Fix the knee height and keep it as you press."},
+      {id:"pelvis",label:"Pelvis still", fam:"stillness", read:a=>a.pelvisMove, target:0, ok:8, bad:22, cue:"Move from the hips, pelvis quiet.", good:"The pelvis stays quiet throughout.", rx:"Smaller range until the pelvis stays still."},
     ],
-    tipGood:"Clean bend and stretch, pelvis still, legs on a steady line.",
   },
   rollback: {
-    name:"ROLL-BACK WITH STRAPS", sub:"seated · side", conf:"med",
+    name:"Roll-Back with Straps", sub:"seated · side", conf:"med",
     phases:["sit","roll","hold","return"],
     detect:(a)=> a.seated && a.legAngle<15 && a.kneeAngle>150 && a.spineExt<0 && a.trunkThigh>110 && a.trunkThigh<160,
     checks:[
-      {id:"ccurve",label:"C-curve roll-back", read:a=>Math.abs(a.pelvisTilt), target:35, ok:15, bad:40, tip:"Roll back through a deep C-curve, pull from the back."},
-      {id:"legs",label:"Legs long", read:a=>a.kneeAngle, target:175, ok:12, bad:35, tip:"Keep the legs long and anchored."},
-      {id:"control",label:"Controlled", read:a=>a.swayV, target:0, ok:10, bad:28, tip:"Control the roll back and the return."},
+      {id:"ccurve",label:"C-curve roll-back", fam:"control", read:a=>Math.abs(a.pelvisTilt), target:35, ok:15, bad:40, cue:"Roll back through a deep C-curve, pull from the back.", good:"A deep C-curve, driven from the back.", rx:"Roll back halfway, hold the C-curve, then return."},
+      {id:"legs",label:"Legs long", fam:"stillness", read:a=>a.kneeAngle, target:175, ok:12, bad:35, cue:"Keep the legs long and anchored.", good:"The legs stay long and anchored.", rx:"Press the feet down hard throughout."},
+      {id:"control",label:"Controlled", fam:"control", read:a=>a.swayV, target:0, ok:10, bad:28, cue:"Control the roll back and the return.", good:"A controlled roll and return.", rx:"Four counts back, four counts up."},
     ],
-    tipGood:"Deep C-curve, legs anchored, pulling from the back with control.",
   },
   downstretch: {
-    name:"DOWN STRETCH", sub:"kneeling · side", conf:"med",
+    name:"Down Stretch", sub:"kneeling · side", conf:"med",
     phases:["set","press","lift","return"],
     detect:(a)=> a.plank && a.kneeAngle<120 && a.spineExt>12 && a.hipPike<20,
     checks:[
-      {id:"ext",label:"Chest lifts", read:a=>a.spineExt, target:25, ok:14, bad:38, tip:"Press the hips forward, lift the chest into extension."},
-      {id:"shoulders",label:"Shoulders o/ hands", read:a=>a.shoulderWrist, target:0, ok:18, bad:48, tip:"Keep the shoulders stacked, chest open."},
-      {id:"hips",label:"Hips forward", read:a=>a.trunkThigh, target:155, ok:18, bad:45, tip:"Drive the hips forward, long through the front body."},
+      {id:"ext",label:"Chest lifts", fam:"control", read:a=>a.spineExt, target:25, ok:14, bad:38, cue:"Press the hips forward, lift the chest into extension.", good:"The chest lifts into a long extension.", rx:"Lift only to where it stays pain-free, then hold."},
+      {id:"shoulders",label:"Shoulders o/ hands", fam:"stillness", read:a=>a.shoulderWrist, target:0, ok:18, bad:48, cue:"Keep the shoulders stacked, chest open.", good:"Shoulders stay stacked, chest open.", rx:"Reset the stack before each press."},
+      {id:"hips",label:"Hips forward", fam:"control", read:a=>a.trunkThigh, target:155, ok:18, bad:45, cue:"Drive the hips forward, long through the front body.", good:"The hips drive forward, front body long.", rx:"Smaller presses, hips leading each one."},
     ],
-    tipGood:"Hips forward, chest lifted into a long extension, shoulders stacked.",
   },
   upstretch: {
-    name:"UP STRETCH", sub:"pike · side", conf:"med",
+    name:"Up Stretch", sub:"pike · side", conf:"med",
     phases:["pike","press","return","hold"],
     detect:(a)=> a.plank && a.hipPike>=25 && a.hipPike<55 && a.spineExt>12,
     checks:[
-      {id:"pike",label:"Pike high", read:a=>a.hipPike, target:50, ok:18, bad:42, tip:"Lift into a rounded pike, then press to plank."},
-      {id:"round",label:"Rounded back", read:a=>a.spineExt, target:25, ok:14, bad:38, tip:"Round the upper back at the top of the pike."},
-      {id:"control",label:"Press to plank", read:a=>a.pelvisMove, target:0, ok:10, bad:26, tip:"Press out to a straight plank with control."},
+      {id:"pike",label:"Pike high", fam:"control", read:a=>a.hipPike, target:50, ok:18, bad:42, cue:"Lift into a rounded pike, then press to plank.", good:"A high rounded pike, controlled press.", rx:"Hold the top of the pike for a breath each rep."},
+      {id:"round",label:"Rounded back", fam:"control", read:a=>a.spineExt, target:25, ok:14, bad:38, cue:"Round the upper back at the top of the pike.", good:"The upper back rounds cleanly at the top.", rx:"Exaggerate the round at the top, then press."},
+      {id:"control",label:"Press to plank", fam:"stillness", read:a=>a.pelvisMove, target:0, ok:10, bad:26, cue:"Press out to a straight plank with control.", good:"A controlled press to a long plank.", rx:"Halve the tempo of the press-out."},
     ],
-    tipGood:"Rounded pike up, controlled press to a long plank.",
   },
   catcow: {
-    name:"KNEELING CAT-COW", sub:"kneeling · side", conf:"approx",
+    name:"Kneeling Cat-Cow", sub:"kneeling · side", conf:"approx",
     phases:["cat","cow","flow"],
     detect:(a)=> a.plank && a.kneeAngle<90 && a.legAngle<12 && a.trunkThigh<90,
     checks:[
-      {id:"flex",label:"Spine mobilizes", read:a=>a.spineExt, kind:"range", min:5, max:40, tip:"Round into Cat, arch into Cow — move through the whole spine."},
-      {id:"stable",label:"Hips steady", read:a=>a.pelvisMove, target:0, ok:10, bad:28, tip:"Keep the hips over the knees, move from the spine."},
+      {id:"flex",label:"Spine mobilizes", fam:"control", read:a=>a.spineExt, kind:"range", min:5, max:40, cue:"Round into Cat, arch into Cow — move the whole spine.", good:"A full wave through the whole spine.", rx:"Slow the flow, reaching the ends of each shape."},
+      {id:"stable",label:"Hips steady", fam:"stillness", read:a=>a.pelvisMove, target:0, ok:10, bad:28, cue:"Keep the hips over the knees, move from the spine.", good:"The hips stay steady over the knees.", rx:"Anchor the hips and move only the spine."},
     ],
-    tipGood:"Full spinal wave, Cat to Cow, hips steady over the knees.",
   },
 
-  // ---------- ADDED FROM INSTRUCTOR CLIPS (Pass 3) ----------
+  // ---------- PRONE / DEEP PIKE / ADVANCED ----------
   tendonstretch: {
-    name:"TENDON STRETCH", sub:"deep pike · side", conf:"med",
+    name:"Tendon Stretch", sub:"deep pike · side", conf:"med",
     phases:["pike","press","lift","return"],
     detect:(a)=> a.plank && a.hipPike>=68,
     checks:[
-      {id:"pike",label:"Deep pike", read:a=>a.hipPike, target:75, ok:16, bad:40, tip:"Lift the hips into the deepest pike — heels drop under the bar."},
-      {id:"round",label:"Rounded back", read:a=>a.spineExt, target:45, ok:18, bad:45, tip:"Round through the upper back at the top."},
-      {id:"legs",label:"Legs long", read:a=>a.kneeAngle, target:178, ok:12, bad:35, tip:"Keep the legs straight, press from the core."},
+      {id:"pike",label:"Deep pike", fam:"control", read:a=>a.hipPike, target:75, ok:16, bad:40, cue:"Lift the hips into the deepest pike — heels under the bar.", good:"The deepest pike, heels dropping under.", rx:"Three lifts holding the top for a breath."},
+      {id:"round",label:"Rounded back", fam:"control", read:a=>a.spineExt, target:45, ok:18, bad:45, cue:"Round through the upper back at the top.", good:"A deep round through the upper back.", rx:"Exaggerate the round before pressing out."},
+      {id:"legs",label:"Legs long", fam:"stillness", read:a=>a.kneeAngle, target:178, ok:12, bad:35, cue:"Keep the legs straight, press from the core.", good:"Legs stay long, core-driven.", rx:"Reach the heels down, legs straight, each rep."},
     ],
-    tipGood:"Deepest pike, rounded back, legs long — controlled press.",
   },
   breaststroke: {
-    name:"BREASTSTROKE", sub:"prone · side", conf:"med",
+    name:"Breaststroke", sub:"prone · side", conf:"med",
     phases:["reach","lift","circle","return"],
     detect:(a)=> a.prone && a.spineExt>18 && a.armPump>=1,
     checks:[
-      {id:"ext",label:"Chest lifts", read:a=>a.spineExt, target:30, ok:14, bad:40, tip:"Reach the arms overhead and lift the chest into extension."},
-      {id:"legs",label:"Legs long", read:a=>a.kneeAngle, target:178, ok:14, bad:40, tip:"Keep the legs long and together."},
-      {id:"neck",label:"Neck in line", read:a=>a.shoulderWrist, target:0, ok:22, bad:55, tip:"Keep the neck long, gaze down."},
+      {id:"ext",label:"Chest lifts", fam:"control", read:a=>a.spineExt, target:30, ok:14, bad:40, cue:"Reach the arms overhead, lift the chest into extension.", good:"A long reach into a lifted chest.", rx:"Lift only to a pain-free range, then hold."},
+      {id:"legs",label:"Legs long", fam:"control", read:a=>a.kneeAngle, target:178, ok:14, bad:40, cue:"Keep the legs long and together.", good:"Legs stay long and joined.", rx:"A block between the ankles for five lifts."},
+      {id:"neck",label:"Neck in line", fam:"stillness", read:a=>a.shoulderWrist, target:0, ok:22, bad:55, cue:"Keep the neck long, gaze down.", good:"The neck stays long, in line.", rx:"Fix the gaze low on the floor as you lift."},
     ],
-    tipGood:"Overhead reach into a lifted chest, legs long, neck in line.",
   },
   hamstringcurls: {
-    name:"HAMSTRING CURLS", sub:"prone · side", conf:"med",
+    name:"Hamstring Curls", sub:"prone · side", conf:"med",
     phases:["set","curl","hold","return"],
     detect:(a)=> a.prone && a.kneeAngle<110 && a.kneeMoving,
     checks:[
-      {id:"curl",label:"Knees curl in", read:a=>a.kneeAngle, target:85, ok:18, bad:45, tip:"Curl the heels toward the seat."},
-      {id:"flat",label:"Body stays long", read:a=>a.trunkThigh, target:175, ok:14, bad:40, tip:"Keep the torso and thighs one long line on the box."},
-      {id:"neutral",label:"Spine neutral", read:a=>a.spineExt, target:0, ok:12, bad:30, tip:"Keep the spine neutral — curl from the hamstrings."},
+      {id:"curl",label:"Knees curl in", fam:"control", read:a=>a.kneeAngle, target:85, ok:18, bad:45, cue:"Curl the heels toward the seat.", good:"A clean curl toward the seat.", rx:"Five slow curls, pausing at the top."},
+      {id:"flat",label:"Body stays long", fam:"stillness", read:a=>a.trunkThigh, target:175, ok:14, bad:40, cue:"Keep the torso and thighs one long line on the box.", good:"The body stays one long line.", rx:"Anchor the hips before you curl."},
+      {id:"neutral",label:"Spine neutral", fam:"stillness", read:a=>a.spineExt, target:0, ok:12, bad:30, cue:"Keep the spine neutral — curl from the hamstrings.", good:"The spine stays neutral.", rx:"Knit the ribs and curl only the knees."},
     ],
-    tipGood:"Clean hamstring curl, body long, spine neutral.",
   },
   longbackstretch: {
-    name:"LONG BACK STRETCH", sub:"reverse plank · side", conf:"approx",
+    name:"Long Back Stretch", sub:"reverse plank · side", conf:"approx",
     phases:["lift","dip","press","return"],
     detect:(a)=> a.plank && a.elbowAngle<150 && a.kneeAngle>150 && a.hipPike<20 && a.spineExt<10,
     checks:[
-      {id:"line",label:"Reverse plank line", read:a=>a.hipPike, target:0, ok:12, bad:35, tip:"Keep the body one long line, chest open."},
-      {id:"dip",label:"Controlled elbow dip", read:a=>a.elbowAngle, kind:"range", min:110, max:178, tip:"Dip and press with controlled elbows."},
-      {id:"legs",label:"Legs long", read:a=>a.kneeAngle, target:178, ok:14, bad:40, tip:"Keep the legs long and together."},
+      {id:"line",label:"Reverse plank line", fam:"stillness", read:a=>a.hipPike, target:0, ok:12, bad:35, cue:"Keep the body one long line, chest open.", good:"One long line, chest open.", rx:"Hold the top line for three breaths before dipping."},
+      {id:"dip",label:"Controlled elbow dip", fam:"control", read:a=>a.elbowAngle, kind:"range", min:110, max:178, cue:"Dip and press with controlled elbows.", good:"A controlled dip and press.", rx:"Smaller dips until the shoulders stay strong."},
+      {id:"legs",label:"Legs long", fam:"control", read:a=>a.kneeAngle, target:178, ok:14, bad:40, cue:"Keep the legs long and together.", good:"Legs stay long and joined.", rx:"Reach through the heels throughout."},
     ],
-    tipGood:"Long reverse-plank line, controlled dip, legs long.",
   },
   grasshopper: {
-    name:"GRASSHOPPER", sub:"prone · side", conf:"approx",
+    name:"Grasshopper", sub:"prone · side", conf:"approx",
     phases:["lift","beat","press","return"],
     detect:(a)=> a.prone && a.legAngle>22 && a.spineExt>12 && a.spineExt<30,
     checks:[
-      {id:"lift",label:"Legs lift & beat", read:a=>a.legAngle, target:35, ok:16, bad:40, tip:"Lift the legs and beat them together behind you."},
-      {id:"ext",label:"Chest lifted", read:a=>a.spineExt, target:20, ok:12, bad:34, tip:"Keep the chest lifted in extension."},
-      {id:"legs",label:"Legs long", read:a=>a.kneeAngle, target:175, ok:16, bad:42, tip:"Reach the legs long as they beat."},
+      {id:"lift",label:"Legs lift & beat", fam:"control", read:a=>a.legAngle, target:35, ok:16, bad:40, cue:"Lift the legs and beat them together behind you.", good:"The legs lift and beat cleanly.", rx:"Lift to half height, beat, then build."},
+      {id:"ext",label:"Chest lifted", fam:"control", read:a=>a.spineExt, target:20, ok:12, bad:34, cue:"Keep the chest lifted in extension.", good:"The chest stays lifted throughout.", rx:"Hold the chest lift for a breath before beating."},
+      {id:"legs",label:"Legs long", fam:"symmetry", read:a=>a.kneeAngle, target:175, ok:16, bad:42, cue:"Reach the legs long as they beat.", good:"Legs stay long as they beat.", rx:"Reach through the toes on every beat."},
     ],
-    tipGood:"Legs lifted and beating, chest in extension, legs long.",
   },
   rocking: {
-    name:"ROCKING", sub:"prone · side", conf:"med",
+    name:"Rocking", sub:"prone · side", conf:"med",
     phases:["set","lift","rock","hold"],
     detect:(a)=> a.prone && a.kneeAngle<100 && a.spineExt>30,
     checks:[
-      {id:"bow",label:"Bow shape", read:a=>a.spineExt, target:45, ok:16, bad:42, tip:"Lift chest and thighs into a bow, grab the ankles."},
-      {id:"knees",label:"Knees bent", read:a=>a.kneeAngle, target:80, ok:18, bad:45, tip:"Bend the knees, reach the feet back and up."},
-      {id:"lift",label:"Thighs lift", read:a=>a.trunkThigh, target:135, ok:18, bad:45, tip:"Lift the thighs off the box, open the front body."},
+      {id:"bow",label:"Bow shape", fam:"control", read:a=>a.spineExt, target:45, ok:16, bad:42, cue:"Lift chest and thighs into a bow, grab the ankles.", good:"A strong, even bow.", rx:"Lift chest and thighs separately before joining them."},
+      {id:"knees",label:"Knees bent", fam:"control", read:a=>a.kneeAngle, target:80, ok:18, bad:45, cue:"Bend the knees, reach the feet back and up.", good:"The knees bend, feet reaching back.", rx:"Hold the ankles and lift gently, no forcing."},
+      {id:"lift",label:"Thighs lift", fam:"control", read:a=>a.trunkThigh, target:135, ok:18, bad:45, cue:"Lift the thighs off the box, open the front body.", good:"The thighs lift, front body open.", rx:"Lift the thighs only, chest down, for three reps."},
     ],
-    tipGood:"Strong bow — chest and thighs lifted, knees bent, front body open.",
   },
   swimming: {
-    name:"SWIMMING", sub:"prone · side", conf:"approx",
+    name:"Swimming", sub:"prone · side", conf:"approx",
     phases:["lift","flutter","hold","flow"],
     detect:(a)=> a.prone && a.spineExt>8 && a.spineExt<=18 && a.legAngle<15,
     checks:[
-      {id:"ext",label:"Chest & legs lift", read:a=>a.spineExt, target:15, ok:12, bad:32, tip:"Lift opposite arm and leg, flutter from a long spine."},
-      {id:"long",label:"Long limbs", read:a=>a.kneeAngle, target:175, ok:16, bad:42, tip:"Reach the arms and legs long as they flutter."},
-      {id:"steady",label:"Steady torso", read:a=>a.pelvisMove, target:0, ok:10, bad:28, tip:"Keep the torso steady, move from the limbs."},
+      {id:"ext",label:"Chest & legs lift", fam:"control", read:a=>a.spineExt, target:15, ok:12, bad:32, cue:"Lift opposite arm and leg, flutter from a long spine.", good:"A long spine, limbs fluttering.", rx:"Lift just the limbs, spine long, slowly."},
+      {id:"long",label:"Long limbs", fam:"control", read:a=>a.kneeAngle, target:175, ok:16, bad:42, cue:"Reach the arms and legs long as they flutter.", good:"The limbs stay long as they flutter.", rx:"Reach longer before you speed up."},
+      {id:"steady",label:"Steady torso", fam:"stillness", read:a=>a.pelvisMove, target:0, ok:10, bad:28, cue:"Keep the torso steady, move from the limbs.", good:"The torso stays steady.", rx:"Slow the flutter until the torso quiets."},
     ],
-    tipGood:"Long spine, opposite arm and leg fluttering, torso steady.",
   },
   longspine: {
-    name:"LONG SPINE MASSAGE", sub:"supine · straps · side", conf:"med",
+    name:"Long Spine Massage", sub:"supine · straps · side", conf:"med",
     phases:["reach","lift","roll","return"],
     detect:(a)=> a.lying && a.inverted && a.legAngle>55 && a.legAngle<=90 && a.kneeAngle>160,
     checks:[
-      {id:"lift",label:"Legs lift high", read:a=>a.legAngle, target:75, ok:18, bad:42, tip:"Lift the legs overhead, roll up through the spine."},
-      {id:"roll",label:"Articulate down", read:a=>a.pelvisMove, kind:"min", min:4, tip:"Roll down one vertebra at a time, legs stay long."},
-      {id:"legs",label:"Legs straight", read:a=>a.kneeAngle, target:178, ok:14, bad:40, tip:"Keep the legs long and straight."},
+      {id:"lift",label:"Legs lift high", fam:"control", read:a=>a.legAngle, target:75, ok:18, bad:42, cue:"Lift the legs overhead, roll up through the spine.", good:"The legs lift high, spine rolling up.", rx:"Roll only to where the shoulders stay grounded."},
+      {id:"roll",label:"Articulate down", fam:"control", read:a=>a.pelvisMove, kind:"min", min:4, cue:"Roll down one vertebra at a time, legs long.", good:"An articulate roll-down.", rx:"Four-count roll-down, legs long."},
+      {id:"legs",label:"Legs straight", fam:"control", read:a=>a.kneeAngle, target:178, ok:14, bad:40, cue:"Keep the legs long and straight.", good:"Legs stay long and straight.", rx:"Reach the heels to the ceiling throughout."},
     ],
-    tipGood:"Legs high and long, rolling down through the spine with control.",
   },
   highbridge: {
-    name:"HIGH BRIDGE", sub:"wheel · side", conf:"approx",
+    name:"High Bridge", sub:"wheel · side", conf:"approx",
     phases:["set","press","hold","lower"],
     detect:(a)=> a.inverted && a.spineExt>50 && a.kneeAngle<140,
     checks:[
-      {id:"arch",label:"Deep backbend", read:a=>a.spineExt, target:65, ok:18, bad:45, tip:"Press into a deep even arch through the whole spine."},
-      {id:"arms",label:"Arms press long", read:a=>a.elbowAngle, target:175, ok:14, bad:40, tip:"Press the arms long, shoulders open."},
-      {id:"even",label:"Even arch", read:a=>a.pelvisMove, target:0, ok:12, bad:30, tip:"Keep the arch even — lift from the whole spine, not just the low back."},
+      {id:"arch",label:"Deep backbend", fam:"control", read:a=>a.spineExt, target:65, ok:18, bad:45, cue:"Press into a deep even arch through the whole spine.", good:"A deep, even arch.", rx:"Press only to a pain-free range, then hold."},
+      {id:"arms",label:"Arms press long", fam:"control", read:a=>a.elbowAngle, target:175, ok:14, bad:40, cue:"Press the arms long, shoulders open.", good:"The arms press long, shoulders open.", rx:"Set the hands and press long before arching more."},
+      {id:"even",label:"Even arch", fam:"stillness", read:a=>a.pelvisMove, target:0, ok:12, bad:30, cue:"Lift from the whole spine, not just the low back.", good:"The arch lifts evenly through the spine.", rx:"Lift the chest first, then the hips."},
     ],
-    tipGood:"Deep even backbend, arms pressing long, whole spine lifting.",
   },
   tree: {
-    name:"SHORT BOX — TREE", sub:"seated · side", conf:"med",
+    name:"Short Box — Tree", sub:"seated · side", conf:"med",
     phases:["set","extend","roll","return"],
     detect:(a)=> a.seated && a.legAngle>60 && a.kneeAngle>160 && a.torsoLean>15,
     checks:[
-      {id:"leg",label:"Working leg high", read:a=>a.legAngle, target:85, ok:16, bad:40, tip:"Extend the working leg to vertical, climb the leg."},
-      {id:"straight",label:"Leg straight", read:a=>a.kneeAngle, target:178, ok:12, bad:35, tip:"Keep the working leg long and straight."},
-      {id:"artic",label:"Spine articulates", read:a=>Math.abs(a.pelvisTilt), kind:"min", min:10, tip:"Roll down and up through the spine, anchor leg steady."},
+      {id:"leg",label:"Working leg high", fam:"control", read:a=>a.legAngle, target:85, ok:16, bad:40, cue:"Extend the working leg to vertical, climb the leg.", good:"The working leg reaches high.", rx:"Climb only to where the leg stays straight."},
+      {id:"straight",label:"Leg straight", fam:"control", read:a=>a.kneeAngle, target:178, ok:12, bad:35, cue:"Keep the working leg long and straight.", good:"The working leg stays long.", rx:"Reach through the heel before climbing higher."},
+      {id:"artic",label:"Spine articulates", fam:"control", read:a=>Math.abs(a.pelvisTilt), kind:"min", min:10, cue:"Roll down and up through the spine, anchor leg steady.", good:"A smooth articulation, anchor steady.", rx:"Roll back halfway, feeling each vertebra, then return."},
     ],
-    tipGood:"Working leg long and high, spine articulating, anchor steady.",
   },
 };
 
-// ---------- safety flags (optional intake) ----------
-// Which moves to flag as "take care" for a given condition/injury area.
-// These WARN, they don't block — the user decides. Not medical advice.
-// Matching is by keyword against each move's name/key/orientation so it covers variants.
+/* ===================================================================
+   SAFETY — optional intake (warn, don't block). Not medical advice.
+   =================================================================== */
 const SAFETY = {
   pregnancy: {
     label:"pregnancy",
-    // commonly advised to modify/avoid in later pregnancy: prone (belly-down),
-    // deep supine ab flexion, deep twists, inversions, deep backbends.
     match:(mk,m)=> m.conf!==undefined && (
       /prone/.test(m.sub) || /inverted|wheel|headstand|high.?bridge/i.test(m.name+mk) ||
       /hundred|teaser|coordination|backstroke|corkscrew|control|roll-?back|stomach/i.test(mk) ||
@@ -670,7 +744,6 @@ const SAFETY = {
 let intake = loadIntake();
 function loadIntake(){ try{ return JSON.parse(localStorage.getItem('elemental_intake')||'null')||{set:false,flags:{}}; }catch(e){ return {set:false,flags:{}}; } }
 function saveIntake(){ try{ localStorage.setItem('elemental_intake', JSON.stringify(intake)); }catch(e){} }
-// Return the first active safety note for this move, or null.
 function safetyFor(moveKey){
   if(!intake || !intake.set) return null;
   const m=MOVES[moveKey];
@@ -680,132 +753,102 @@ function safetyFor(moveKey){
   return null;
 }
 
-// ---------- angle helpers ----------
+/* ===================================================================
+   FEATURES — joint angles & motion signals from 33 landmarks.
+   =================================================================== */
 const D=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y);
-function angle(a,b,c){ // angle at b
+function angle(a,b,c){
   const abx=a.x-b.x, aby=a.y-b.y, cbx=c.x-b.x, cby=c.y-b.y;
   let d=(abx*cbx+aby*cby)/((Math.hypot(abx,aby)*Math.hypot(cbx,cby))||1e-6);
   d=Math.max(-1,Math.min(1,d)); return Math.acos(d)*180/Math.PI;
 }
 const lineAngle=(a,b)=>Math.atan2(b.y-a.y,b.x-a.x)*180/Math.PI;
-function collinearBend(a,b,c){ // deviation from straight at b (0=straight)
-  return Math.abs(180-angle(a,b,c));
-}
-
-// MediaPipe pose landmark indices
+function collinearBend(a,b,c){ return Math.abs(180-angle(a,b,c)); }
 const L={nose:0,shL:11,shR:12,elL:13,elR:14,wrL:15,wrR:16,hipL:23,hipR:24,knL:25,knR:26,anL:27,anR:28};
 const mid=(p,q)=>({x:(p.x+q.x)/2,y:(p.y+q.y)/2});
-
-// temporal state for motion-based features
-let prevHipY=null, kneeAngHist=[], wristYHist=[], pelvisXHist=[], scoreSmooth=50, curMove=null, moveHold={}, repCount=0, lastPhase=0, repArmed=false;
-
-function features(lm){
-  const g=i=>lm[i];
-  const shL=g(L.shL),shR=g(L.shR),hipL=g(L.hipL),hipR=g(L.hipR),
-        knL=g(L.knL),knR=g(L.knR),anL=g(L.anL),anR=g(L.anR),
-        elL=g(L.elL),elR=g(L.elR),wrL=g(L.wrL),wrR=g(L.wrR),nose=g(L.nose);
-  const sh=mid(shL,shR), hip=mid(hipL,hipR), kn=mid(knL,knR), an=mid(anL,anR), wr=mid(wrL,wrR), el=mid(elL,elR);
-
-  // torso orientation: angle of shoulder->hip vector vs vertical
-  const torso=Math.abs(lineAngle(sh,hip)); // ~90 vertical(seated/standing), ~0/180 horizontal(lying)
-  const torsoHoriz = Math.min(Math.abs(torso), Math.abs(180-torso)); // 0=horizontal, 90=vertical
-  const lying = torsoHoriz < 35;            // torso roughly horizontal
-  const seated = torsoHoriz > 45;           // torso more upright
-
-  // knee angle (hip-knee-ankle)
-  const kneeAngle = angle(hip,kn,an);
-  // leg angle vs horizontal (hip->ankle) — for 45° checks
-  const legVec = Math.abs(lineAngle(hip,an));
-  const legAngle = Math.min(legVec,180-legVec); // 0=horizontal,90=vertical
-  // trunk-thigh angle (shoulder-hip-knee)
-  const trunkThigh = angle(sh,hip,kn);
-  // elbow angle
-  const elbowAngle = (angle(shL,elL,wrL)+angle(shR,elR,wrR))/2;
-  // plank: body horizontal AND straight line sh-hip-knee AND hands(wrists) low/weighted
-  const plankBend = collinearBend(sh,hip,kn);
-  const bodyHoriz = torsoHoriz < 30;
-  const plank = bodyHoriz && plankBend < 22 && (wr.y > sh.y-0.05) && legAngle < 25;
-  // shoulder over wrist: horizontal offset normalized
-  const shoulderWrist = Math.abs(sh.x-wr.x)*180; // rough deg-ish scale
-  // curl up: nose lifted toward chest relative to shoulders (lying)
-  const curlHeight = Math.max(0,(sh.y-nose.y));
-  const curlUp = lying && (nose.y < sh.y+0.02);
-  // pelvis tilt proxy: shoulder-hip-knee deviation when lying (neutral≈straight)
-  const pelvisTilt = Math.abs(collinearBend(sh,hip,kn));
-  // knee valgus proxy: lateral knee deviation from hip-ankle line (2D, rough)
-  const kneeValgus = Math.abs(angle(hip,kn,an)-kneeAngle)*0 + ptLineDev(kn,hip,an)*120;
-
-  // motion features
-  kneeAngHist.push(kneeAngle); if(kneeAngHist.length>12)kneeAngHist.shift();
-  const kneeMoving = (Math.max(...kneeAngHist)-Math.min(...kneeAngHist))>18;
-  wristYHist.push(wr.y); if(wristYHist.length>12)wristYHist.shift();
-  const armPump = zeroCrossings(wristYHist)*1.0;
-  pelvisXHist.push(hip.x); if(pelvisXHist.length>14)pelvisXHist.shift();
-  const pelvisMove = (Math.max(...pelvisXHist)-Math.min(...pelvisXHist))*140;
-  const swayV = pelvisMove;
-
-  // ---- extra signals for the fuller repertoire ----
-  // prone (face-down): nose below shoulders in image AND body horizontal (chest toward carriage)
-  const prone = bodyHoriz && (nose.y > sh.y) && (wr.y > sh.y);
-  // spine extension angle: how much shoulders lift above the hip line (back-extension moves, prone)
-  const spineExt = Math.max(0,(hip.y - sh.y))*180; // bigger = more chest lift
-  // inversion: hips above shoulders (overhead / semi-circle / control balance)
-  const inverted = hip.y < sh.y - 0.06;
-  // arm elevation vs torso: shoulder-? angle of upper arm above horizontal
-  const armRaise = 90 - Math.min(90, Math.abs(lineAngle(sh,wr)));
-  // seated upright torso lean from vertical (short box, teaser)
-  const torsoLean = Math.abs(90 - torsoHoriz); // 0=vertical
-  // left/right symmetry of knees & ankles (balance/symmetry checks)
-  const sym = 100 - Math.min(100, (Math.abs(knL.y-knR.y)+Math.abs(anL.y-anR.y))*200);
-  // hip height relative to a straight plank line (pike/sag for plank family)
-  const hipPike = ptLineDev(hip, sh, an)*160;
-
-  return {torsoHoriz,lying,seated,kneeAngle,legAngle,trunkThigh,elbowAngle,plank,plankBend,
-          shoulderWrist,curlHeight,curlUp,pelvisTilt,kneeValgus,kneeMoving,armPump,pelvisMove,swayV,
-          prone,spineExt,inverted,armRaise,torsoLean,sym,hipPike,
-          vis:(shL.visibility+hipL.visibility+knL.visibility)/3};
-}
-function ptLineDev(p,a,b){ // perpendicular distance point p to line ab, normalized
+function ptLineDev(p,a,b){
   const num=Math.abs((b.y-a.y)*p.x-(b.x-a.x)*p.y+b.x*a.y-b.y*a.x);
   const den=D(a,b)||1e-6; return num/den;
 }
 function zeroCrossings(arr){ if(arr.length<3)return 0; const m=arr.reduce((s,v)=>s+v,0)/arr.length;
   let c=0; for(let i=1;i<arr.length;i++){ if((arr[i-1]-m)*(arr[i]-m)<0)c++; } return c; }
 
-// ---------- frame check (capture quality from pose data, not body stats) ----------
-// Returns the single most important capture issue, or null if the framing is good.
-// This is what actually tells us the camera is right — height/weight can't.
-let frameHold={ok:0,issue:0};
+// A features reader keeps its own temporal history, so the live eye and the
+// film reader each get an independent one (they run at the same time).
+function makeFeatures(){
+  const kneeAngHist=[], wristYHist=[], pelvisXHist=[];
+  return function features(lm){
+    const g=i=>lm[i];
+    const shL=g(L.shL),shR=g(L.shR),hipL=g(L.hipL),hipR=g(L.hipR),
+          knL=g(L.knL),knR=g(L.knR),anL=g(L.anL),anR=g(L.anR),
+          elL=g(L.elL),elR=g(L.elR),wrL=g(L.wrL),wrR=g(L.wrR),nose=g(L.nose);
+    const sh=mid(shL,shR), hip=mid(hipL,hipR), kn=mid(knL,knR), an=mid(anL,anR), wr=mid(wrL,wrR);
+    const torso=Math.abs(lineAngle(sh,hip));
+    const torsoHoriz = Math.min(Math.abs(torso), Math.abs(180-torso));
+    const lying = torsoHoriz < 35;
+    const seated = torsoHoriz > 45;
+    const kneeAngle = angle(hip,kn,an);
+    const legVec = Math.abs(lineAngle(hip,an));
+    const legAngle = Math.min(legVec,180-legVec);
+    const trunkThigh = angle(sh,hip,kn);
+    const elbowAngle = (angle(shL,elL,wrL)+angle(shR,elR,wrR))/2;
+    const plankBend = collinearBend(sh,hip,kn);
+    const bodyHoriz = torsoHoriz < 30;
+    const plank = bodyHoriz && plankBend < 22 && (wr.y > sh.y-0.05) && legAngle < 25;
+    const shoulderWrist = Math.abs(sh.x-wr.x)*180;
+    const curlHeight = Math.max(0,(sh.y-nose.y));
+    const curlUp = lying && (nose.y < sh.y+0.02);
+    const pelvisTilt = Math.abs(collinearBend(sh,hip,kn));
+    const kneeValgus = ptLineDev(kn,hip,an)*120;
+    kneeAngHist.push(kneeAngle); if(kneeAngHist.length>12)kneeAngHist.shift();
+    const kneeMoving = (Math.max(...kneeAngHist)-Math.min(...kneeAngHist))>18;
+    wristYHist.push(wr.y); if(wristYHist.length>12)wristYHist.shift();
+    const armPump = zeroCrossings(wristYHist)*1.0;
+    pelvisXHist.push(hip.x); if(pelvisXHist.length>14)pelvisXHist.shift();
+    const pelvisMove = (Math.max(...pelvisXHist)-Math.min(...pelvisXHist))*140;
+    const swayV = pelvisMove;
+    const prone = bodyHoriz && (nose.y > sh.y) && (wr.y > sh.y);
+    const spineExt = Math.max(0,(hip.y - sh.y))*180;
+    const inverted = hip.y < sh.y - 0.06;
+    const armRaise = 90 - Math.min(90, Math.abs(lineAngle(sh,wr)));
+    const torsoLean = Math.abs(90 - torsoHoriz);
+    const sym = 100 - Math.min(100, (Math.abs(knL.y-knR.y)+Math.abs(anL.y-anR.y))*200);
+    const hipPike = ptLineDev(hip, sh, an)*160;
+    // left/right joint difference -> symmetry metric for Kaia
+    const kL=angle(hipL,knL,anL), kR=angle(hipR,knR,anR), eL=angle(shL,elL,wrL), eR=angle(shR,elR,wrR);
+    const lrDiff=(Math.abs(kL-kR)+Math.abs(eL-eR))/2;
+    return {torsoHoriz,lying,seated,kneeAngle,legAngle,trunkThigh,elbowAngle,plank,plankBend,
+            shoulderWrist,curlHeight,curlUp,pelvisTilt,kneeValgus,kneeMoving,armPump,pelvisMove,swayV,
+            prone,spineExt,inverted,armRaise,torsoLean,sym,hipPike,lrDiff,
+            vis:(shL.visibility+hipL.visibility+knL.visibility)/3};
+  };
+}
+
+/* ===================================================================
+   FRAME CHECK — capture quality from pose data (camera mode only).
+   =================================================================== */
 function frameCheck(lm){
   const key=[L.nose,L.shL,L.shR,L.hipL,L.hipR,L.knL,L.knR,L.anL,L.anR];
   const vis=key.map(i=>lm[i].visibility);
   const minVis=Math.min(...vis);
-  // low overall confidence
   if(minVis<0.25) return {msg:"Make sure your whole body is in view and well lit", code:"vis"};
-  // cut off at the frame edges (any key joint near 0 or 1 in x or y)
   const edge = key.some(i=>{ const p=lm[i]; return p.visibility>0.3 && (p.x<0.03||p.x>0.97||p.y<0.03||p.y>0.97); });
   const feet = Math.max(lm[L.anL].y, lm[L.anR].y), head = lm[L.nose].y;
   if(feet>0.98) return {msg:"Your feet are out of frame — move the phone back", code:"feet"};
   if(head<0.02) return {msg:"Your head is out of frame — move the phone back", code:"head"};
   if(edge) return {msg:"Part of you is out of frame — step back or re-aim the phone", code:"edge"};
-  // body too small (far) or too large (close): use shoulder-to-ankle span of the frame height
   const sh=mid(lm[L.shL],lm[L.shR]), an=mid(lm[L.anL],lm[L.anR]);
   const span=Math.abs(an.y-sh.y);
   if(span<0.25) return {msg:"You look far away — move a little closer", code:"far"};
   if(span>0.92) return {msg:"You're very close — move the phone back a little", code:"close"};
-  // side-on check: in a good side view the two shoulders overlap in x (small horizontal gap).
-  // a wide shoulder gap means the camera is front/back-on.
   const shGap=Math.abs(lm[L.shL].x-lm[L.shR].x), hipGap=Math.abs(lm[L.hipL].x-lm[L.hipR].x);
   if(shGap>0.22 && hipGap>0.18) return {msg:"Turn side-on to the camera for accurate scoring", code:"facing"};
   return null;
 }
 
-// ---------- personal calibration (per-user baselines + dated history) ----------
-// profile[key]      = current baseline value for move+check
-// history[key]      = [{v, t}] dated record of every calibration (progress over time)
-// Scoring measures the user against THEIR baseline, not an elite target.
-// Progress: when the user consistently moves TOWARD the research ideal beyond their
-// baseline, the app offers to update it — celebrating improvement, never demanding it.
+/* ===================================================================
+   PERSONAL CALIBRATION — per-user baselines + dated history.
+   =================================================================== */
 let profile = loadJSON('elemental_profile', {});
 let history = loadJSON('elemental_history', {});
 function loadJSON(k,def){ try{ return JSON.parse(localStorage.getItem(k)||'null')||def; }catch(e){ return def; } }
@@ -819,20 +862,21 @@ function recordBaseline(moveKey,checkId,val){
   (history[k]=history[k]||[]).push({v:val,t:Date.now()});
   if(history[k].length>40) history[k]=history[k].slice(-40);
 }
-// Original research ideal for a target check (so we know which way "better" is).
 function idealTarget(moveKey,checkId){
   const c=(MOVES[moveKey].checks||[]).find(x=>x.id===checkId);
-  return c && c.kind!=="range" && c.kind!=="min" ? c._ideal ?? c.target : null;
+  return c && c.kind!=="range" && c.kind!=="min" ? (c._ideal ?? c.target) : null;
 }
-
 function personalize(c, moveKey){
   if(c.kind==="range" || c.kind==="min") return c;
-  if(c._ideal==null) c._ideal=c.target;        // remember the research ideal once
+  if(c._ideal==null) c._ideal=c.target;
   const b = getBaseline(moveKey, c.id);
-  if(b==null) return c;                          // no baseline yet -> research target
+  if(b==null) return c;
   return { ...c, target:b, ok:Math.max(c.ok, 10), bad:Math.max(c.bad, 30), personal:true };
 }
 
+/* ===================================================================
+   SCORING — per-check band -> 0..1, then grouped into qualities.
+   =================================================================== */
 function scoreCheck(c,a){
   const v=c.read(a);
   if(c.kind==="range"){
@@ -845,27 +889,80 @@ function scoreCheck(c,a){
   if(off>=c.bad)return 0;
   return 1-(off-c.ok)/(c.bad-c.ok);
 }
+// Quality meters: average each family's checks. Symmetry also folds in lrDiff.
+const symOf=d=>Math.max(0,Math.min(1,1-d/30));
+const ten=x=>Math.max(0,Math.min(10,x*10)).toFixed(1);
 function scoreMove(move,a,moveKey){
-  let tot=0,wsum=0, results=[];
-  move.checks.forEach((c0,i)=>{
+  const results=[];
+  move.checks.forEach(c0=>{
     const c=personalize(c0, moveKey);
-    const s=scoreCheck(c,a); const w=(i===0?0.4:0.6/(move.checks.length-1));
-    tot+=s*w; wsum+=w; results.push({c,s,personal:!!c.personal});
+    results.push({c,s:scoreCheck(c,a),personal:!!c.personal});
   });
-  return {score:Math.round((tot/wsum)*100), results, personalized:results.some(r=>r.personal)};
+  const all = results.reduce((s,x)=>s+x.s,0)/(results.length||1);
+  // A quality meter averages its own checks; if a move has none in that family,
+  // fall back to the overall mean so the meter still reads (never a blank "–").
+  const fam=f=>{ const r=results.filter(x=>x.c.fam===f); return r.length? r.reduce((s,x)=>s+x.s,0)/r.length : all; };
+  const symFamR=results.filter(x=>x.c.fam==='symmetry'), symMot=symOf(a.lrDiff);
+  const symFam=symFamR.length? symFamR.reduce((s,x)=>s+x.s,0)/symFamR.length : null;
+  return {
+    results,
+    personalized:results.some(r=>r.personal),
+    control:fam('control'),
+    stillness:fam('stillness'),
+    symmetry: symFam==null ? symMot : (symFam+symMot)/2,
+  };
 }
 
-// ---------- calibration capture ----------
-// When calibrating, collect each check's live value over a short hold, then store
-// the median as this user's baseline for that move.
-let calib = null; // {moveKey, samples:{checkId:[...]}, until}
-function startCalibration(moveKey){
-  calib = { moveKey, samples:{}, until: performance.now()+4000 };
+/* ---------- running tally over a practice (for review) ---------- */
+function tally(){ return {n:0, sym:0, move:null, checks:{}}; }
+function addTo(T,moveKey,a){
+  const m=MOVES[moveKey]; T.move=moveKey; T.n++; T.sym+=symOf(a.lrDiff);
+  m.checks.forEach((c0,i)=>{ const c=personalize(c0,moveKey); T.checks[i]=(T.checks[i]||0)+scoreCheck(c,a); });
 }
-function captureCalibration(moveKey, a){
+function summarise(T){
+  const m=MOVES[T.move];
+  const rows=m.checks.map((c0,i)=>({c:personalize(c0,T.move), s:T.checks[i]/T.n}));
+  const all = rows.reduce((s,x)=>s+x.s,0)/(rows.length||1);
+  const fam=f=>{ const r=rows.filter(x=>x.c.fam===f); return r.length? r.reduce((s,x)=>s+x.s,0)/r.length : all; };
+  const sym=T.sym/T.n, symFamR=rows.filter(x=>x.c.fam==='symmetry');
+  const symFam=symFamR.length? symFamR.reduce((s,x)=>s+x.s,0)/symFamR.length : null;
+  return {m,rows, control:fam('control'), stillness:fam('stillness'), symmetry: symFam==null? sym : (sym+symFam)/2};
+}
+function review(sum){
+  const r=sum.rows.slice().sort((a,b)=>b.s-a.s);
+  const best=r[0], worst=r[r.length-1];
+  return {
+    aff: best.c.good,
+    ref: worst.s>.85 ? ['Hold this standard.','Prescription: same springs, two more sets this week.']
+                     : [worst.c.cue, 'Prescription: '+worst.c.rx]
+  };
+}
+
+/* ===================================================================
+   MOVE DETECTION — rule-based, with hysteresis.
+   =================================================================== */
+function makeDetector(){
+  const hold={}; let cur=null;
+  return function detect(a){
+    let best=null;
+    for(const k in MOVES){ if(MOVES[k].detect(a)){ best=k; break; } }
+    for(const k in MOVES){ hold[k]=k===best?Math.min(10,(hold[k]||0)+2):Math.max(0,(hold[k]||0)-1); }
+    let win=cur, winv=(hold[cur]||0);
+    for(const k in MOVES){ if(hold[k]>winv){win=k;winv=hold[k];} }
+    if(winv>=6) cur=win;
+    return cur;
+  };
+}
+
+/* ===================================================================
+   CALIBRATION CAPTURE (used by the live eye)
+   =================================================================== */
+let calib=null; // {moveKey, samples, until}
+function startCalibration(moveKey){ calib={moveKey, samples:{}, until:performance.now()+4000}; }
+function captureCalibration(moveKey,a){
   if(!calib || calib.moveKey!==moveKey) return;
   MOVES[moveKey].checks.forEach(c=>{
-    if(c.kind==="range"||c.kind==="min") return;   // these already adapt to the user
+    if(c.kind==="range"||c.kind==="min") return;
     (calib.samples[c.id]=calib.samples[c.id]||[]).push(c.read(a));
   });
   if(performance.now()>calib.until) finishCalibration();
@@ -875,32 +972,32 @@ function finishCalibration(){
   const mk=calib.moveKey;
   for(const id in calib.samples){
     const arr=calib.samples[id].slice().sort((x,y)=>x-y);
-    if(arr.length>=5){ recordBaseline(mk, id, Math.round(arr[Math.floor(arr.length/2)])); }
+    if(arr.length>=5){ recordBaseline(mk,id,Math.round(arr[Math.floor(arr.length/2)])); }
   }
   saveProfile();
-  const done=calib.moveKey; calib=null;
-  onCalibrated(done);
+  const done=mk; calib=null;
+  $('lv-calibpanel').hidden=true;
+  const m=MOVES[done];
+  say(`Calibrated to you for ${m.name}. Now I read against your own range.`);
 }
 
-// ---------- progress detection ("your range improved") ----------
-// Per move+check, track whether the user's live value is consistently BEYOND their
-// baseline in the direction of the research ideal. If so, offer to update.
-let improveTrack={}; // key -> {count, best}
-let improvePrompt=null; // {moveKey, checkId, from, to} currently offered
-function trackImprovement(moveKey, a){
+/* ===================================================================
+   PROGRESS DETECTION ("your range improved")
+   =================================================================== */
+let improveTrack={}, improvePrompt=null;
+function trackImprovement(moveKey,a){
   if(calib) return;
   MOVES[moveKey].checks.forEach(c=>{
     if(c.kind==="range"||c.kind==="min") return;
     const b=getBaseline(moveKey,c.id); if(b==null) return;
     const ideal=idealTarget(moveKey,c.id); if(ideal==null) return;
     const v=c.read(a);
-    const towardIdeal = ideal<b ? (v < b-4) : (v > b+4); // moved past baseline toward ideal
+    const towardIdeal = ideal<b ? (v<b-4) : (v>b+4);
     const k=baselineKey(moveKey,c.id);
     const t=improveTrack[k]=improveTrack[k]||{count:0,best:b};
     if(towardIdeal){
       t.count++;
       t.best = ideal<b ? Math.min(t.best,v) : Math.max(t.best,v);
-      // consistent improvement over ~40 frames -> offer to update
       if(t.count>40 && !improvePrompt){
         improvePrompt={moveKey,checkId:c.id,from:b,to:Math.round(t.best),label:c.label,name:MOVES[moveKey].name};
         showImprovePrompt();
@@ -908,243 +1005,424 @@ function trackImprovement(moveKey, a){
     } else { t.count=Math.max(0,t.count-2); }
   });
 }
+function showImprovePrompt(){
+  const p=improvePrompt;
+  $('lv-improvemsg').innerHTML=`Your <b>${p.label}</b> range improved: ${p.from}° → <b>${p.to}°</b>. Update your baseline?`;
+  $('lv-improve').hidden=false;
+}
 function acceptImprovement(){
   if(!improvePrompt) return;
   const p=improvePrompt;
   recordBaseline(p.moveKey,p.checkId,p.to); saveProfile();
   improveTrack[baselineKey(p.moveKey,p.checkId)]={count:0,best:p.to};
-  improvePrompt=null; $('improveBox').classList.add('hide');
-  $('tip').className='tip good';
-  $('tip').textContent=`Nice — your ${p.label.toLowerCase()} range improved. Baseline updated.`;
+  $('lv-improve').hidden=true;
+  say(`Lovely — your ${p.label.toLowerCase()} range improved. Baseline updated.`);
+  improvePrompt=null;
 }
 function dismissImprovement(){
   if(!improvePrompt) return;
   improveTrack[baselineKey(improvePrompt.moveKey,improvePrompt.checkId)]={count:0,best:improvePrompt.from};
-  improvePrompt=null; $('improveBox').classList.add('hide');
-}
-function showImprovePrompt(){
-  const p=improvePrompt; const box=$('improveBox');
-  $('improveMsg').innerHTML=`📈 Your <b>${p.label}</b> range improved: ${p.from}° → <b>${p.to}°</b>. Update your baseline?`;
-  box.classList.remove('hide');
+  $('lv-improve').hidden=true; improvePrompt=null;
 }
 
-// ---------- calibration UI ----------
-let calibTargetMove=null;
-function onCalibrated(mk){
-  $('calibBanner').classList.add('hide');
-  const m=MOVES[mk];
-  $('tip').className='tip good';
-  $('tip').textContent=`Calibrated to you for ${m.name.charAt(0)+m.name.slice(1).toLowerCase()} — now scoring against your own range.`;
-}
-function updateCalibUI(mk){
-  calibTargetMove=mk;
-  const btn=$('calibBtn');
-  const hasBaseline = MOVES[mk].checks.some(c=> getBaseline(mk,c.id)!=null);
-  if(calib && calib.moveKey===mk){
-    const total=4000, left=calib.until-performance.now();
-    const pct=Math.max(0,Math.min(100,(1-left/total)*100));
-    $('calibFill').style.width=pct+'%';
-  }
-  btn.textContent = hasBaseline ? '⟳ Re-calibrate' : '⟳ Calibrate this move';
-}
-$('calibBtn').onclick=function(){
-  if(!calibTargetMove) return;
-  const m=MOVES[calibTargetMove];
-  startCalibration(calibTargetMove);
-  const b=$('calibBanner'); b.classList.remove('hide');
-  $('calibMsg').textContent=`Hold your best ${m.name.charAt(0)+m.name.slice(1).toLowerCase()} shape…`;
-  $('calibFill').style.width='0%';
-};
-$('improveYes').onclick=acceptImprovement;
-$('improveNo').onclick=dismissImprovement;
-
-// ---------- move detection (rule-based) ----------
-function detectMove(a){
-  let best=null;
-  for(const k in MOVES){ if(MOVES[k].detect(a)){ best=k; break; } }
-  // hysteresis: require a move to persist a few frames before switching
-  for(const k in MOVES){ moveHold[k]=(moveHold[k]||0); }
-  if(best){ moveHold[best]=Math.min(10,moveHold[best]+2); }
-  for(const k in MOVES){ if(k!==best) moveHold[k]=Math.max(0,moveHold[k]-1); }
-  let win=curMove, winv=(moveHold[curMove]||0);
-  for(const k in MOVES){ if(moveHold[k]>winv){win=k;winv=moveHold[k];} }
-  if(winv>=6) curMove=win;
-  return curMove;
-}
-
-// ---------- render dashboard ----------
-function buildStatic(){ } // phases built per-move
-let lastMoveKey=null;
-function renderDash(moveKey,a,sc){
-  const m=MOVES[moveKey];
-  if(moveKey!==lastMoveKey){
-    const personalTxt = sc.personalized ? '<span class="personal">YOUR RANGE</span>' : '';
-    $('exName').innerHTML=m.name+personalTxt;
-    const confTxt = m.conf==="high" ? "" : m.conf==="med" ? "  · detection: fair" : "  · detection: approx";
-    $('exSub').textContent=m.sub+confTxt;
-    // per-move safety flag (optional intake) — warn, don't block
-    const safe=safetyFor(moveKey);
-    const sb=$('safetyBanner');
-    if(safe){ sb.classList.remove('hide'); $('safetyMsg').textContent=`Take care with your ${safe.area} here. ${safe.note}`; }
-    else sb.classList.add('hide');
-    const ph=$('phases'); ph.innerHTML='';
-    m.phases.forEach(p=>{const d=document.createElement('div');d.className='phase';d.textContent=p;ph.appendChild(d);});
-    lastMoveKey=moveKey;
-  }
-  // smooth score
-  scoreSmooth = scoreSmooth*0.8 + sc.score*0.2;
-  const disp=Math.round(scoreSmooth);
-  $('score').textContent=disp;
-  // phase cycling by a simple internal clock
-  const pi=Math.floor((performance.now()/900)%m.phases.length);
-  [...$('phases').children].forEach((c,i)=>c.classList.toggle('on',i===pi));
-  // live rows: show each check with ok/warn/bad
-  const lr=$('liveRows'); lr.innerHTML='';
-  sc.results.forEach(({c,s})=>{
-    const cls=s>0.75?'v-ok':s>0.4?'v-warn':'v-bad';
-    const word=s>0.75?'good':s>0.4?'adjust':'off';
-    const row=document.createElement('div');row.className='liverow';
-    row.innerHTML=`<span class="lbl">${c.label}</span><span class="val ${cls}">${word}</span>`;
-    lr.appendChild(row);
-  });
-  // checklist (same checks, square colored by score)
-  $('checkTitle').textContent=`${m.name.charAt(0)+m.name.slice(1).toLowerCase()} checks`;
-  const cr=$('checkRows'); cr.innerHTML='';
-  sc.results.forEach(({c,s})=>{
-    const col=s>0.75?'var(--sage)':s>0.4?'var(--amber)':'var(--rose)';
-    const row=document.createElement('div');row.className='chk';
-    row.innerHTML=`<span class="sq" style="background:${col}"></span><span class="ct">${c.label}</span><span class="cv" style="color:${col}">${Math.round(s*100)}</span>`;
-    cr.appendChild(row);
-  });
-  // tip: worst failing check, else good
-  const worst=sc.results.slice().sort((x,y)=>x.s-y.s)[0];
-  const tip=$('tip');
-  if(disp>=88 || worst.s>0.7){ tip.className='tip good'; tip.textContent=m.tipGood; }
-  else { tip.className='tip'; tip.textContent=worst.c.tip; }
-  $('reps').textContent=`reps ${repCount}`;
-}
-
-// skeleton draw
-const CONN=[[11,12],[11,13],[13,15],[12,14],[14,16],[11,23],[12,24],[23,24],[23,25],[25,27],[24,26],[26,28]];
-function drawSkeleton(lm){
-  dctx.clearRect(0,0,draw.width,draw.height);
-  const w=draw.width,h=draw.height;
-  dctx.strokeStyle="rgba(174,229,65,.95)"; dctx.lineWidth=4; dctx.lineCap="round";
-  CONN.forEach(([a,b])=>{ const p=lm[a],q=lm[b]; if(p.visibility>0.3&&q.visibility>0.3){
-    dctx.beginPath(); dctx.moveTo(p.x*w,p.y*h); dctx.lineTo(q.x*w,q.y*h); dctx.stroke(); }});
-  dctx.fillStyle="#fff";
-  lm.forEach(p=>{ if(p.visibility>0.4){ dctx.beginPath(); dctx.arc(p.x*w,p.y*h,4,0,7); dctx.fill(); }});
-}
-
-// ---------- main loop ----------
-async function loop(){
-  if(!running)return;
-  if(video.readyState>=2){
-    const res=landmarker.detectForVideo(video, performance.now());
-    if(res.landmarks && res.landmarks.length){
-      const lm=res.landmarks[0];
-      drawSkeleton(lm);
-      // frame-check: steady guidance on capture quality (camera mode only —
-      // not meaningful for a pre-recorded clip you can't re-aim)
-      if(srcMode==='camera'){
-        const fc=frameCheck(lm);
-        if(fc){ frameHold.issue=Math.min(20,frameHold.issue+2); frameHold.ok=0; }
-        else { frameHold.ok=Math.min(20,frameHold.ok+2); frameHold.issue=Math.max(0,frameHold.issue-1); }
-        const fb=$('frameBanner');
-        if(frameHold.issue>=8){ fb.classList.remove('hide'); $('frameMsg').textContent=fc?fc.msg:""; }
-        else fb.classList.add('hide');
-      } else { $('frameBanner').classList.add('hide'); }
-      const a=features(lm);
-      if(a.vis>0.3){
-        const mk=detectMove(a);
-        if(mk){
-          if(calib && calib.moveKey===mk) captureCalibration(mk,a);
-          else trackImprovement(mk,a);
-          const sc=scoreMove(MOVES[mk],a,mk);
-          renderDash(mk,a,sc);
-          updateCalibUI(mk);
-          $('tip').classList.remove('hide');
-        } else {
-          $('exName').textContent="DETECTING…"; $('exSub').textContent="get side-on, full body in frame";
-        }
-      }
-    } else {
-      dctx.clearRect(0,0,draw.width,draw.height);
-    }
-  }
-  requestAnimationFrame(loop);
-}
-
-// rep counting via a simple global oscillation detector on hip/knee
-setInterval(()=>{ /* lightweight rep tick handled implicitly; keep counter advancing on strong motion */ },1000);
-
-// ---------- setup ----------
-function fit(){ draw.width=video.videoWidth||window.innerWidth; draw.height=video.videoHeight||window.innerHeight; }
-let srcMode='camera'; // 'camera' | 'file'
-async function loadModel(){
-  if(landmarker) return;
-  $('loadMsg').textContent="Loading pose model…";
+/* ===================================================================
+   POSE MODEL — MediaPipe Tasks Vision (shared by live eye + reader)
+   =================================================================== */
+let landmarker=null, mpReady=false;
+window.addEventListener('mp-ready',()=>{mpReady=true;});
+async function getLandmarker(msg){
+  if(landmarker) return landmarker;
+  if(msg) msg("Waking the eye · about 10 MB, once");
+  for(let i=0;i<100 && !mpReady;i++){ await new Promise(r=>setTimeout(r,100)); }
+  if(!window.__mp) throw new Error("pose model script did not load");
+  const {FilesetResolver,PoseLandmarker}=window.__mp;
   const files=await FilesetResolver.forVisionTasks("https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14/wasm");
   const MODEL="https://storage.googleapis.com/mediapipe-models/pose_landmarker/pose_landmarker_lite/float16/latest/pose_landmarker_lite.task";
-  async function mk(delegate){ return PoseLandmarker.createFromOptions(files,{
-    baseOptions:{modelAssetPath:MODEL, delegate}, runningMode:"VIDEO", numPoses:1, minPoseDetectionConfidence:0.4, minTrackingConfidence:0.4 }); }
+  const mk=(delegate)=>PoseLandmarker.createFromOptions(files,{
+    baseOptions:{modelAssetPath:MODEL, delegate}, runningMode:"VIDEO", numPoses:1,
+    minPoseDetectionConfidence:0.4, minTrackingConfidence:0.4 });
   try{ landmarker=await mk("GPU"); }
-  catch(e){ $('loadMsg').textContent="Loading pose model (CPU)…"; landmarker=await mk("CPU"); }
+  catch(e){ if(msg)msg("Waking the eye (CPU)…"); landmarker=await mk("CPU"); }
+  return landmarker;
 }
-function goLive(){ $('loadScreen').classList.add('hide'); $('dash').style.display='block'; running=true; loop(); }
-function showStartError(e,fileMode){
-  $('loadScreen').classList.add('hide'); $('startScreen').classList.remove('hide');
-  const eb=$('errBox'); eb.classList.remove('hide');
-  eb.textContent = fileMode ? ("Couldn't play that video: "+(e.message||e)+". Try an MP4 recorded side-on.")
-    : (e && e.name==='NotAllowedError') ? "Camera permission denied. Allow camera access and reload. (Camera needs an https:// page.)"
-    : "Couldn't start: "+(e.message||e)+". The page must be served over https:// for the camera to work.";
-}
-async function start(){
-  srcMode='camera'; document.body.classList.remove('filemode');
-  $('startScreen').classList.add('hide'); $('loadScreen').classList.remove('hide');
-  try{
-    $('loadMsg').textContent="Starting camera…";
-    const stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:"user",width:{ideal:1280},height:{ideal:720}},audio:false});
-    video.srcObject=stream; video.loop=false; video.muted=true; await video.play();
-    fit(); await loadModel(); goLive();
-    $('videoControls').classList.add('hide');
-  }catch(e){ showStartError(e,false); }
-}
-async function startVideo(file){
-  srcMode='file'; document.body.classList.add('filemode');
-  $('startScreen').classList.add('hide'); $('loadScreen').classList.remove('hide');
-  try{
-    if(video.srcObject){ video.srcObject.getTracks().forEach(t=>t.stop()); video.srcObject=null; }
-    video.src=URL.createObjectURL(file); video.loop=true; video.muted=true; video.playsInline=true;
-    await new Promise((res,rej)=>{ video.onloadeddata=res; video.onerror=()=>rej(new Error('unsupported format')); });
-    await video.play(); fit(); await loadModel(); goLive();
-    $('videoControls').classList.remove('hide');
-  }catch(e){ showStartError(e,true); }
-}
-$('startBtn').onclick=start;
-$('videoBtn').onclick=()=>$('videoFile').click();
-$('videoFile').onchange=(e)=>{ const f=e.target.files && e.target.files[0]; if(f) startVideo(f); };
-$('vcPlay').onclick=()=>{ if(video.paused){video.play();$('vcPlay').textContent='⏸';} else {video.pause();$('vcPlay').textContent='▶';} };
-$('vcRestart').onclick=()=>{ video.currentTime=0; video.play(); $('vcPlay').textContent='⏸'; };
-$('vcCamera').onclick=()=>{ running=false; start(); };
 
-// ---------- intake UI ----------
+/* ---------- skeleton paint (Sam's style: thin green bones) ---------- */
+const BONES=[[11,12],[11,13],[13,15],[12,14],[14,16],[11,23],[12,24],[23,24],[23,25],[25,27],[24,26],[26,28]];
+function paint(c,lm,col,vw,vh,cover){
+  const x=c.getContext('2d'), dp=devicePixelRatio||1;
+  c.width=c.clientWidth*dp; c.height=c.clientHeight*dp;
+  x.clearRect(0,0,c.width,c.height);
+  if(!lm||!vw) return;
+  const sc=cover?Math.max(c.width/vw,c.height/vh):Math.min(c.width/vw,c.height/vh);
+  const w=vw*sc,h=vh*sc,ox=(c.width-w)/2,oy=(c.height-h)/2,P=i=>[ox+lm[i].x*w,oy+lm[i].y*h];
+  x.lineWidth=3*dp; x.lineCap="round"; x.strokeStyle=col;
+  for(const[a,b] of BONES){ if(lm[a].visibility<.4||lm[b].visibility<.4) continue;
+    x.beginPath(); x.moveTo(...P(a)); x.lineTo(...P(b)); x.stroke(); }
+  x.fillStyle=col;
+  for(let i=0;i<lm.length;i++){ if(lm[i].visibility>.5){ x.beginPath(); x.arc(...P(i),3.2*dp,0,7); x.fill(); } }
+}
+
+/* ===================================================================
+   VOICE — Kaia speaks cues aloud (en-AU/GB female if available)
+   =================================================================== */
+let voiceObj=null;
+function pickVoice(){
+  try{ const vs=speechSynthesis.getVoices();
+    voiceObj = vs.find(v=>/en-(AU|GB)/.test(v.lang)&&/female|Karen|Serena|Kate|Moira|Libby/i.test(v.name))
+            || vs.find(v=>/^en/.test(v.lang)) || null;
+  }catch(e){}
+}
+try{ pickVoice(); speechSynthesis.onvoiceschanged=pickVoice; }catch(e){}
+let muted=false;
+function say(t){
+  $('lv-cue').textContent='"'+t+'"';
+  if(muted) return;
+  try{ speechSynthesis.cancel(); const u=new SpeechSynthesisUtterance(t);
+    if(voiceObj)u.voice=voiceObj; u.rate=.9; u.pitch=1; speechSynthesis.speak(u); }catch(e){}
+}
+
+/* ---------- small helpers ---------- */
+function checkRows(el,rows){
+  el.innerHTML='';
+  rows.forEach(({c,s})=>{
+    const col=s>.75?'var(--forest)':s>.4?'var(--amber)':'var(--terra)';
+    const d=document.createElement('div'); d.className='ck';
+    d.innerHTML='<span class="sq"></span><span class="t"></span><span class="w"></span>';
+    d.querySelector('.sq').style.background=col;
+    d.querySelector('.t').textContent=c.label + (c.personal?' · your range':'');
+    const w=d.querySelector('.w'); w.textContent=s>.75?'true':s>.4?'adjust':'off'; w.style.color=col;
+    el.appendChild(d);
+  });
+}
+function metricTiles(el,tiles){
+  el.innerHTML='';
+  tiles.forEach(([k,v])=>{ const d=document.createElement('div'); d.className='metric';
+    d.innerHTML='<div class="k"></div><div class="v"></div>';
+    d.querySelector('.k').textContent=k; d.querySelector('.v').textContent=v;
+    el.appendChild(d); });
+}
+
+/* ===================================================================
+   LIVE EYE — screen down, voice up. Camera OR uploaded file.
+   =================================================================== */
+const LV={on:false,stream:null,fileURL:null,feat:null,det:null,T:null,ema:{},last:0,
+          offSince:{},said:{},wake:null,startT:0,lastMove:null,srcMode:'camera',raf:0};
+function lvReset(){ LV.feat=makeFeatures(); LV.det=makeDetector(); LV.T=tally(); LV.ema={};
+  LV.last=performance.now(); LV.offSince={}; LV.said={}; LV.lastMove=null; LV.startT=performance.now();
+  $('lv-ctl').textContent='–'; $('lv-sti').textContent='–'; $('lv-sym').textContent='–'; }
+
+async function lvStartCamera(){
+  $('lv-err').textContent=''; LV.srcMode='camera'; document.body.classList.remove('filemode');
+  $('lv-filecontrols').hidden=true;
+  say('Settle in. Phone side-on, at hip height.');
+  try{
+    LV.stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:'user',width:{ideal:1280},height:{ideal:720}},audio:false});
+  }catch(e){
+    $('lv-err').textContent = e&&e.name==='NotAllowedError'
+      ? 'Camera permission was refused. Allow it, then reopen — or read a film instead.'
+      : 'The camera needs an https:// page. In this preview, read a film instead.';
+    return;
+  }
+  const v=$('lv-v'); if(v.src){URL.revokeObjectURL(v.src);v.removeAttribute('src');} v.srcObject=LV.stream; v.loop=false; await v.play();
+  await lvBegin();
+}
+async function lvStartFile(file){
+  $('lv-err').textContent=''; LV.srcMode='file'; document.body.classList.add('filemode');
+  const v=$('lv-v');
+  try{
+    if(LV.stream){LV.stream.getTracks().forEach(t=>t.stop());LV.stream=null;} v.srcObject=null;
+    if(LV.fileURL)URL.revokeObjectURL(LV.fileURL);
+    LV.fileURL=URL.createObjectURL(file); v.src=LV.fileURL; v.loop=true; v.muted=true; v.playsInline=true;
+    await new Promise((res,rej)=>{ v.onloadeddata=res; v.onerror=()=>rej(new Error('unsupported format')); });
+    await v.play(); $('lv-filecontrols').hidden=false; $('lv-play').textContent='⏸ Pause';
+  }catch(e){ $('lv-err').textContent="Couldn't play that video. Try an MP4 recorded side-on."; return; }
+  await lvBegin();
+}
+async function lvBegin(){
+  $('lv-start').style.display='none';
+  say('Screen down. I have you.');
+  const p=await getLandmarker(t=>{$('lv-move').textContent=t;});
+  lvReset(); LV.on=true;
+  try{ LV.wake=await navigator.wakeLock.request('screen'); }catch(e){}
+  if(LV.srcMode==='camera'){ $('move-veil').hidden=false; }
+  $('lv-move').textContent='Finding you…';
+  lvTick(p);
+}
+async function lvTick(p){
+  if(!LV.on) return;
+  const v=$('lv-v');
+  if(v.readyState>=2){
+    let res=null; try{ res=p.detectForVideo(v, performance.now()); }catch(e){}
+    const lm=res && res.landmarks && res.landmarks[0];
+    paint($('lv-c'), lm||null, '#7FD0A0', v.videoWidth, v.videoHeight, true);
+    // frame-check (camera mode only)
+    if(LV.srcMode==='camera' && lm){
+      const fc=frameCheck(lm); const fb=$('lv-frame');
+      if(fc){ LV._fIssue=Math.min(20,(LV._fIssue||0)+2); } else { LV._fIssue=Math.max(0,(LV._fIssue||0)-1); }
+      if((LV._fIssue||0)>=8 && fc){ fb.hidden=false; fb.textContent=fc.msg; } else fb.hidden=true;
+    } else { $('lv-frame').hidden=true; }
+    if(lm){
+      const a=LV.feat(lm);
+      if(a.vis>0.3){
+        const mk=LV.det(a);
+        if(mk){
+          const m=MOVES[mk];
+          if(mk!==LV.lastMove){
+            LV.lastMove=mk; $('lv-move').textContent=m.name; $('veil-move').textContent=m.name;
+            say(m.name+'. I see you.'); LV.T=tally(); LV.offSince={};
+            // safety note for this move
+            const safe=safetyFor(mk); const sb=$('lv-safety');
+            if(safe){ sb.hidden=false; sb.textContent=`Take care with your ${safe.area} here. ${safe.note}`; }
+            else sb.hidden=true;
+            // calibration button state
+            const hasBase=m.checks.some(c=>getBaseline(mk,c.id)!=null);
+            const cb=$('lv-calibbtn'); cb.hidden=false; cb.textContent=hasBase?'⟳ Re-calibrate this move':'⟳ Calibrate this move';
+          }
+          // calibration vs improvement
+          if(calib && calib.moveKey===mk){
+            captureCalibration(mk,a);
+            const total=4000, left=calib?calib.until-performance.now():0;
+            $('lv-calibfill').style.width=Math.max(0,Math.min(100,(1-left/total)*100))+'%';
+          } else {
+            trackImprovement(mk,a);
+          }
+          addTo(LV.T,mk,a);
+          const sc=scoreMove(m,a,mk);
+          const e=(k,val)=>{ if(val==null)return; LV.ema[k]=LV.ema[k]==null?val:LV.ema[k]*.9+val*.1; };
+          e('control',sc.control); e('stillness',sc.stillness); e('symmetry',sc.symmetry);
+          $('lv-ctl').textContent=LV.ema.control!=null?ten(LV.ema.control):'–';
+          $('lv-sti').textContent=LV.ema.stillness!=null?ten(LV.ema.stillness):'–';
+          $('lv-sym').textContent=LV.ema.symmetry!=null?ten(LV.ema.symmetry):'–';
+          if(LV.T.n%10===0) checkRows($('lv-checks'), sc.results.map(r=>({c:r.c,s:r.s})));
+          // voice: once / 9s, cue after a fault holds 2s, praise only when all true
+          const now=performance.now();
+          sc.results.forEach((r,i)=>{ if(r.s<.4){ LV.offSince[i]=LV.offSince[i]||now; } else LV.offSince[i]=0; });
+          if(now-LV.last>9000 && !calib){
+            let worst=-1, ws=2;
+            sc.results.forEach((r,i)=>{ if(LV.offSince[i] && now-LV.offSince[i]>2000 && r.s<ws){ ws=r.s; worst=i; } });
+            if(worst>=0){ const c=sc.results[worst].c;
+              if(LV.said[c.label]!==Math.floor(now/30000)){ say(c.cue); LV.said[c.label]=Math.floor(now/30000); LV.last=now; } }
+            else if(now-LV.last>24000 && sc.results.every(r=>r.s>.75)){
+              const good=sc.results[Math.floor(now/1000)%sc.results.length].c.good; say(good); LV.last=now; }
+          }
+        } else {
+          $('lv-move').textContent='Finding you…';
+        }
+      }
+    }
+  }
+  LV.raf=requestAnimationFrame(()=>lvTick(p));
+}
+function lvStop(){
+  LV.on=false; if(LV.raf)cancelAnimationFrame(LV.raf);
+  document.body.classList.remove('filemode');
+  $('move-veil').hidden=true;
+  try{ speechSynthesis.cancel(); }catch(e){}
+  if(LV.stream){ LV.stream.getTracks().forEach(t=>t.stop()); LV.stream=null; }
+  const v=$('lv-v'); if(v){ v.pause(); if(v.src){URL.revokeObjectURL(v.src);v.removeAttribute('src');v.load();} v.srcObject=null; }
+  if(LV.fileURL){ LV.fileURL=null; }
+  if(LV.wake){ try{LV.wake.release();}catch(e){} LV.wake=null; }
+  $('lv-start').style.display='';
+  $('lv-filecontrols').hidden=true; $('lv-calibpanel').hidden=true; $('lv-improve').hidden=true;
+}
+window.lvStop=lvStop;
+
+/* ===================================================================
+   FILM READER — targets first; a teacher's film adds DTW "Match".
+   =================================================================== */
+const S={};
+function rdLoad(k,file){
+  if(!file || !file.type.startsWith('video')) return;
+  const v=$('rd-v-'+k); if(v.src)URL.revokeObjectURL(v.src);
+  v.src=URL.createObjectURL(file); v.hidden=false; $('rd-pk-'+k).style.display='none';
+  S[k]={file:file.name};
+  $('rd-s-'+k).textContent=file.name;
+  v.onloadedmetadata=()=>{ $('rd-s-'+k).textContent=file.name+' · '+v.duration.toFixed(1)+'s'; rdReady(); };
+}
+function rdReady(){
+  const ok=S.lrn && $('rd-v-lrn').duration;
+  $('rd-run').disabled=!ok;
+  if(ok) $('rd-msg').textContent = S.ref ? 'Ready · reading against the targets and the film.' : 'Ready · reading against the anatomical targets.';
+}
+const seek=(v,t)=>new Promise(r=>{ v.onseeked=()=>r(); v.currentTime=t; });
+async function rdExtract(k){
+  const p=await getLandmarker(t=>{$('rd-msg').textContent=t;});
+  const v=$('rd-v-'+k), fps=15, n=Math.min(Math.floor(v.duration*fps),900), out=[];
+  for(let i=0;i<n;i++){
+    await seek(v,i/fps);
+    let r=null; try{ r=p.detectForVideo(v, i*1000/fps); }catch(e){}
+    out.push(r && r.landmarks && r.landmarks[0] ? r.landmarks[0] : null);
+    $('rd-b-'+k).style.width=((i+1)/n*100)+'%';
+    if(i%15===0) $('rd-s-'+k).textContent='Reading · '+(i+1)+' of '+n+' frames';
+  }
+  $('rd-s-'+k).textContent=S[k].file+' · body seen in '+out.filter(Boolean).length+' of '+n+' frames';
+  return {fps, frames:out};
+}
+function kneeSeries(F){
+  let last=0;
+  return F.frames.map(lm=>{ if(!lm)return last;
+    const left=(lm[23].visibility+lm[25].visibility)>(lm[24].visibility+lm[26].visibility);
+    last = left? angle(lm[23],lm[25],lm[27]) : angle(lm[24],lm[26],lm[28]); return last; });
+}
+function dtw(A,B){
+  const n=A.length,m=B.length,W=Math.max(Math.abs(n-m),Math.ceil(Math.max(n,m)*.25));
+  const Dm=Array.from({length:n+1},()=>new Float64Array(m+1).fill(Infinity)); Dm[0][0]=0;
+  for(let i=1;i<=n;i++) for(let j=Math.max(1,i-W);j<=Math.min(m,i+W);j++)
+    Dm[i][j]=Math.abs(A[i-1]-B[j-1])+Math.min(Dm[i-1][j],Dm[i][j-1],Dm[i-1][j-1]);
+  const path=[]; let i=n,j=m;
+  while(i>0&&j>0){ path.push([i-1,j-1]); const a=Dm[i-1][j-1],b=Dm[i-1][j],c=Dm[i][j-1];
+    if(a<=b&&a<=c){i--;j--;}else if(b<c)i--;else j--; }
+  path.reverse(); return {cost:Dm[n][m]/(path.length||1), path};
+}
+async function rdRun(){
+  $('rd-run').disabled=true;
+  try{
+    const Lf=await rdExtract('lrn');
+    if(Lf.frames.filter(Boolean).length<10){ $('rd-msg').textContent='Too few frames with a body in view. Film side-on, whole body in frame.'; $('rd-run').disabled=false; return; }
+    const want=$('rd-ex').value, feat=makeFeatures(), det=makeDetector(), T=tally();
+    Lf.frames.forEach(lm=>{ if(!lm)return; const a=feat(lm); if(a.vis<=.3)return; const mk=want||det(a); if(mk)addTo(T,mk,a); });
+    let R=null, d=null;
+    if(S.ref){ $('rd-msg').textContent='Reading the film'; R=await rdExtract('ref'); d=dtw(kneeSeries(R),kneeSeries(Lf)); }
+    if(!T.n && !d){ $('rd-msg').textContent='No movement recognized. Choose the matching movement above, or add the film.'; $('rd-run').disabled=false; return; }
+    S.L=Lf; S.R=R; S.path=d&&d.path; S.kR=R&&kneeSeries(R); S.kL=kneeSeries(Lf);
+    const out=$('rd-out'); out.hidden=false;
+    let sum=null; const tiles=[];
+    if(T.n>=10){ sum=summarise(T); tiles.push(['Control',ten(sum.control)],['Stillness',ten(sum.stillness)],['Symmetry',ten(sum.symmetry)]); }
+    if(d) tiles.unshift(['Match',(Math.max(0,100-d.cost*1.6)/10).toFixed(1)]);
+    tiles.push(['Resistance',$('rd-sp').value]);
+    metricTiles($('rd-metrics'), tiles.slice(0,4));
+    $('rd-head').textContent = sum ? (sum.control>.75&&sum.stillness>.75?'Close to true.':'The shape is there.') : 'Read against the film.';
+    $('rd-subl').textContent = (sum?sum.m.name:MOVES[want]?MOVES[want].name:want)+' · '+$('rd-sp').value+(d?' · your tempo '+(Lf.frames.length/R.frames.length).toFixed(2)+'× the film':'');
+    if(sum){
+      checkRows($('rd-checks'), sum.rows); $('rd-checks').hidden=false;
+      const rv=review(sum);
+      $('rd-aff').innerHTML='<b></b>'; $('rd-aff').querySelector('b').textContent=rv.aff;
+      $('rd-ref').innerHTML='<b></b><br><span></span>';
+      $('rd-ref').querySelector('b').textContent=rv.ref[0];
+      $('rd-ref').querySelector('span').textContent=rv.ref[1];
+    } else {
+      $('rd-checks').hidden=true;
+      $('rd-aff').innerHTML='<b>Read against the film only.</b>';
+      $('rd-ref').innerHTML='<b>Pick the matching movement to read against the targets.</b>';
+    }
+    $('rd-tracewrap').hidden=!d; rdDraw(); $('rd-msg').textContent='';
+  }catch(e){ $('rd-msg').textContent='The reading stopped: '+(e.message||e); }
+  $('rd-run').disabled=false;
+}
+function rdDraw(){
+  const s=$('rd-svg'); if(!S.path||!s.clientWidth) return;
+  const W=s.clientWidth,H=s.clientHeight,p=12;
+  const a=S.path.map(q=>S.kR[q[0]]), b=S.path.map(q=>S.kL[q[1]]);
+  const all=a.concat(b), lo=Math.min(...all)-4, hi=Math.max(...all)+4;
+  const x=i=>p+i/(a.length-1||1)*(W-2*p), y=v=>H-p-(v-lo)/(hi-lo||1)*(H-2*p);
+  const ln=(arr,c,w)=>'<polyline fill="none" stroke="'+c+'" stroke-width="'+w+'" stroke-linejoin="round" points="'+arr.map((v,i)=>x(i).toFixed(1)+','+y(v).toFixed(1)).join(' ')+'"/>';
+  s.innerHTML=ln(a,'#121212',1.8)+ln(b,'#1E5F3E',2.4);
+}
+function rdPlayback(){
+  if(!S.L)return; $('rd-play').disabled=true;
+  const fps=S.L.fps; let idx=0;
+  const seq=S.path||S.L.frames.map((_,i)=>[null,i]);
+  const step=()=>{
+    if(idx>=seq.length){ $('rd-play').disabled=false; return; }
+    const q=seq[idx];
+    const vl=$('rd-v-lrn'); vl.currentTime=q[1]/fps; paint($('rd-c-lrn'),S.L.frames[q[1]],'#7FD0A0',vl.videoWidth,vl.videoHeight,false);
+    if(S.R&&q[0]!=null){ const vr=$('rd-v-ref'); vr.currentTime=q[0]/fps; paint($('rd-c-ref'),S.R.frames[q[0]],'#FFFFFF',vr.videoWidth,vr.videoHeight,false); }
+    idx++; setTimeout(step,1000/fps);
+  };
+  step();
+}
+
+/* ===================================================================
+   REVIEW SCREEN (after ending a live practice)
+   =================================================================== */
+function lvEnd(){
+  const T=LV.T; lvStop();
+  if(!T || !T.move || T.n<15){ go('home'); return; }
+  const sum=summarise(T), rv=review(sum), mins=Math.max(1,Math.round((performance.now()-LV.startT)/60000));
+  $('lr-head').textContent = sum.control>.75&&sum.stillness>.75 ? 'That was a quiet one.' : 'The shape is arriving.';
+  $('lr-sub').textContent = sum.m.name+' · '+$('lv-springs').textContent+' · '+mins+' min';
+  metricTiles($('lr-metrics'), [['Control',ten(sum.control)],['Stillness',ten(sum.stillness)],['Symmetry',ten(sum.symmetry)],['Resistance',$('lv-springs').textContent]]);
+  checkRows($('lr-checks'), sum.rows);
+  $('lr-aff').innerHTML='<b></b>'; $('lr-aff').querySelector('b').textContent=rv.aff;
+  $('lr-ref').innerHTML='<b></b><br><span></span>'; $('lr-ref').querySelector('b').textContent=rv.ref[0]; $('lr-ref').querySelector('span').textContent=rv.ref[1];
+  go('livereview'); say(rv.aff+' '+rv.ref[0]+' '+rv.ref[1]);
+}
+
+/* ===================================================================
+   INTAKE UI
+   =================================================================== */
 function buildIntake(){
   const opts=$('intakeOpts'); opts.innerHTML='';
-  const items=[['pregnancy','I\'m pregnant'],['back','Sensitive back / spine'],['knee','Sensitive knees'],['shoulder','Sensitive shoulders / wrists'],['neck','Sensitive neck']];
+  const items=[['pregnancy',"I'm pregnant"],['back','Sensitive back / spine'],['knee','Sensitive knees'],['shoulder','Sensitive shoulders / wrists'],['neck','Sensitive neck']];
   items.forEach(([key,label])=>{
-    const on=!!(intake.flags&&intake.flags[key]);
+    intake.flags=intake.flags||{};
+    const on=!!intake.flags[key];
     const d=document.createElement('div'); d.className='intakeopt'+(on?' on':'');
-    d.innerHTML=`<span>${label}</span><div class="chk"></div>`;
+    d.innerHTML=`<span>${label}</span><div class="box"></div>`;
     d.onclick=()=>{ intake.flags[key]=!intake.flags[key]; d.classList.toggle('on',intake.flags[key]); };
     opts.appendChild(d);
   });
 }
-$('aboutBtn').onclick=()=>{ intake.flags=intake.flags||{}; buildIntake(); $('startScreen').classList.add('hide'); $('intakeScreen').classList.remove('hide'); };
-$('intakeSave').onclick=()=>{ intake.set=Object.values(intake.flags).some(Boolean); saveIntake(); $('intakeScreen').classList.add('hide'); $('startScreen').classList.remove('hide'); };
+
+/* ===================================================================
+   WIRING
+   =================================================================== */
+// welcome / consent
+$('agree').onchange=e=>$('begin').disabled=!e.target.checked;
+try{ if(localStorage.getItem('el-agree')==='1') go('home'); }catch(e){}
+$('begin').addEventListener('click',()=>{ try{localStorage.setItem('el-agree','1');}catch(e){} go('home'); });
+
+// about-you (intake)
+document.querySelectorAll('[onclick]'); // (modecards wired inline)
+function openAbout(){ buildIntake(); go('about'); }
+window.openAbout=openAbout;
+$('intakeSave').onclick=()=>{ intake.set=Object.values(intake.flags||{}).some(Boolean); saveIntake(); go('home'); };
 $('intakeClear').onclick=()=>{ intake={set:false,flags:{}}; saveIntake(); buildIntake(); };
 
-window.addEventListener('resize',fit);
+// live eye
+$('lv-go').onclick=lvStartCamera;
+$('lv-end').onclick=lvEnd;
+$('veil-look').onclick=()=>{ $('move-veil').hidden=true; };
+$('lv-improveyes').onclick=acceptImprovement;
+$('lv-improveno').onclick=dismissImprovement;
+$('lv-calibbtn').onclick=()=>{
+  if(!LV.lastMove)return; const m=MOVES[LV.lastMove];
+  startCalibration(LV.lastMove);
+  $('lv-calibpanel').hidden=false; $('lv-calibmsg').textContent=`Hold your best ${m.name} shape…`; $('lv-calibfill').style.width='0%';
+};
+$('lv-play').onclick=()=>{ const v=$('lv-v'); if(v.paused){v.play();$('lv-play').textContent='⏸ Pause';}else{v.pause();$('lv-play').textContent='▶ Play';} };
+$('lv-restart').onclick=()=>{ const v=$('lv-v'); v.currentTime=0; v.play(); $('lv-play').textContent='⏸ Pause'; };
+$('lv-tocam').onclick=()=>{ lvStop(); lvStartCamera(); };
+
+// add an "upload a clip" affordance on the live-start panel (for users with no reformer)
+(function(){
+  const start=$('lv-start');
+  const wrap=document.createElement('div'); wrap.style.marginTop='10px';
+  const lbl=document.createElement('label');
+  lbl.className='btn small ghost'; lbl.style.color='#fff'; lbl.style.borderColor='#4C4C47'; lbl.style.cursor='pointer';
+  lbl.textContent='No reformer? Test with a clip';
+  const inp=document.createElement('input'); inp.type='file'; inp.accept='video/*';
+  inp.style.cssText='position:absolute;width:1px;height:1px;opacity:0';
+  inp.onchange=e=>{ const f=e.target.files&&e.target.files[0]; if(f) lvStartFile(f); };
+  lbl.appendChild(inp); wrap.appendChild(lbl); start.appendChild(wrap);
+})();
+
+// film reader
+(function(){
+  const sel=$('rd-ex'); sel.innerHTML='';
+  for(const k in MOVES){ const o=document.createElement('option'); o.value=k; o.textContent=MOVES[k].name; sel.appendChild(o); }
+})();
+['ref','lrn'].forEach(k=>{
+  $('rd-f-'+k).onchange=e=>rdLoad(k,e.target.files[0]);
+  const st=$('rd-st-'+k); st.ondragover=e=>e.preventDefault(); st.ondrop=e=>{e.preventDefault();rdLoad(k,e.dataTransfer.files[0]);};
+});
+$('rd-run').onclick=rdRun;
+$('rd-play').onclick=rdPlayback;
+new ResizeObserver(rdDraw).observe($('rd-svg'));
+
+// wire the About-you button on home (replaces inline)
+document.querySelectorAll('#s-home .btn.ghost').forEach(b=>{ if(/about you/i.test(b.textContent)) b.onclick=openAbout; });
+
 </script>
 </body>
 </html>
