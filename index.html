@@ -14,6 +14,9 @@
   #stage{position:fixed;inset:0;background:#0d1412}
   video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;transform:scaleX(-1)}
   canvas#draw{position:absolute;inset:0;width:100%;height:100%;transform:scaleX(-1)}
+  body.filemode video, body.filemode canvas#draw{transform:none} /* don't mirror an uploaded clip */
+  .videoControls{position:absolute;left:50%;transform:translateX(-50%);bottom:calc(env(safe-area-inset-bottom) + 42px);z-index:6;display:flex;gap:8px}
+  .videoControls button{background:rgba(246,243,235,.92);color:var(--ink);border:none;border-radius:16px;padding:7px 13px;font-size:13px;font-weight:800;cursor:pointer}
   .ui{position:absolute;inset:0;pointer-events:none}
 
   /* dashboard cards */
@@ -111,6 +114,9 @@
     <div class="tip" id="tip">Get into frame — stand side-on to the camera.</div>
     <div class="brand">elemental <span>live coach</span></div>
     <div class="reps" id="reps"></div>
+    <div class="videoControls hide" id="videoControls">
+      <button id="vcPlay">⏸</button><button id="vcRestart">↺</button><button id="vcCamera">📷 Camera</button>
+    </div>
     <button class="calibbtn" id="calibBtn">⟳ Calibrate this move</button>
     <div class="calibbanner hide" id="calibBanner"><b id="calibMsg">Hold your best shape…</b><div class="calibbar"><span id="calibFill"></span></div></div>
     <div class="improvebox hide" id="improveBox">
@@ -124,8 +130,10 @@
     <h1><span class="g">Elemental</span><br>Live Reformer Coach</h1>
     <p>Point your phone at yourself side-on, cast the screen to your monitor, and get a live form score on every move.</p>
     <button class="btn" id="startBtn">Start camera</button>
+    <button class="btn ghost" id="videoBtn">Test with a video</button>
+    <input type="file" id="videoFile" accept="video/*" style="display:none">
     <button class="btn ghost" id="aboutBtn">About you (optional)</button>
-    <p style="font-size:12px;opacity:.7">Auto-detects 40 classical reformer moves. Tap "Calibrate" on any move to score against your own range — built for every body and ability. Everything runs on your device; nothing is uploaded.</p>
+    <p style="font-size:12px;opacity:.7">Auto-detects 40 classical reformer moves and scores against your own range. No reformer handy? Tap "Test with a video" to run any clip through it. Everything runs on your device; nothing is uploaded.</p>
     <div class="err hide" id="errBox"></div>
   </div>
 
@@ -1036,14 +1044,16 @@ async function loop(){
     if(res.landmarks && res.landmarks.length){
       const lm=res.landmarks[0];
       drawSkeleton(lm);
-      // frame-check: steady guidance on capture quality
-      const fc=frameCheck(lm);
-      if(fc){ frameHold.issue=Math.min(20,frameHold.issue+2); frameHold.ok=0; }
-      else { frameHold.ok=Math.min(20,frameHold.ok+2); frameHold.issue=Math.max(0,frameHold.issue-1); }
-      const showFrame = frameHold.issue>=8;
-      const fb=$('frameBanner');
-      if(showFrame){ fb.classList.remove('hide'); $('frameMsg').textContent=fc?fc.msg:""; }
-      else fb.classList.add('hide');
+      // frame-check: steady guidance on capture quality (camera mode only —
+      // not meaningful for a pre-recorded clip you can't re-aim)
+      if(srcMode==='camera'){
+        const fc=frameCheck(lm);
+        if(fc){ frameHold.issue=Math.min(20,frameHold.issue+2); frameHold.ok=0; }
+        else { frameHold.ok=Math.min(20,frameHold.ok+2); frameHold.issue=Math.max(0,frameHold.issue-1); }
+        const fb=$('frameBanner');
+        if(frameHold.issue>=8){ fb.classList.remove('hide'); $('frameMsg').textContent=fc?fc.msg:""; }
+        else fb.classList.add('hide');
+      } else { $('frameBanner').classList.add('hide'); }
       const a=features(lm);
       if(a.vis>0.3){
         const mk=detectMove(a);
@@ -1070,35 +1080,53 @@ setInterval(()=>{ /* lightweight rep tick handled implicitly; keep counter advan
 
 // ---------- setup ----------
 function fit(){ draw.width=video.videoWidth||window.innerWidth; draw.height=video.videoHeight||window.innerHeight; }
+let srcMode='camera'; // 'camera' | 'file'
+async function loadModel(){
+  if(landmarker) return;
+  $('loadMsg').textContent="Loading pose model…";
+  const files=await FilesetResolver.forVisionTasks("https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14/wasm");
+  const MODEL="https://storage.googleapis.com/mediapipe-models/pose_landmarker/pose_landmarker_lite/float16/latest/pose_landmarker_lite.task";
+  async function mk(delegate){ return PoseLandmarker.createFromOptions(files,{
+    baseOptions:{modelAssetPath:MODEL, delegate}, runningMode:"VIDEO", numPoses:1, minPoseDetectionConfidence:0.4, minTrackingConfidence:0.4 }); }
+  try{ landmarker=await mk("GPU"); }
+  catch(e){ $('loadMsg').textContent="Loading pose model (CPU)…"; landmarker=await mk("CPU"); }
+}
+function goLive(){ $('loadScreen').classList.add('hide'); $('dash').style.display='block'; running=true; loop(); }
+function showStartError(e,fileMode){
+  $('loadScreen').classList.add('hide'); $('startScreen').classList.remove('hide');
+  const eb=$('errBox'); eb.classList.remove('hide');
+  eb.textContent = fileMode ? ("Couldn't play that video: "+(e.message||e)+". Try an MP4 recorded side-on.")
+    : (e && e.name==='NotAllowedError') ? "Camera permission denied. Allow camera access and reload. (Camera needs an https:// page.)"
+    : "Couldn't start: "+(e.message||e)+". The page must be served over https:// for the camera to work.";
+}
 async function start(){
+  srcMode='camera'; document.body.classList.remove('filemode');
   $('startScreen').classList.add('hide'); $('loadScreen').classList.remove('hide');
   try{
     $('loadMsg').textContent="Starting camera…";
     const stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:"user",width:{ideal:1280},height:{ideal:720}},audio:false});
-    video.srcObject=stream; await video.play();
-    fit();
-    $('loadMsg').textContent="Loading pose model…";
-    const files=await FilesetResolver.forVisionTasks("https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14/wasm");
-    const MODEL="https://storage.googleapis.com/mediapipe-models/pose_landmarker/pose_landmarker_lite/float16/latest/pose_landmarker_lite.task";
-    async function makeLandmarker(delegate){
-      return PoseLandmarker.createFromOptions(files,{
-        baseOptions:{modelAssetPath:MODEL, delegate},
-        runningMode:"VIDEO", numPoses:1, minPoseDetectionConfidence:0.4, minTrackingConfidence:0.4
-      });
-    }
-    try{ landmarker=await makeLandmarker("GPU"); }
-    catch(gpuErr){ $('loadMsg').textContent="Loading pose model (CPU)…"; landmarker=await makeLandmarker("CPU"); }
-    $('loadScreen').classList.add('hide'); $('dash').style.display='block';
-    running=true; loop();
-  }catch(e){
-    $('loadScreen').classList.add('hide'); $('startScreen').classList.remove('hide');
-    const eb=$('errBox'); eb.classList.remove('hide');
-    eb.textContent = (e && e.name==='NotAllowedError')
-      ? "Camera permission denied. Allow camera access and reload. (Camera needs an https:// page.)"
-      : "Couldn't start: "+(e.message||e)+". The page must be served over https:// for the camera to work.";
-  }
+    video.srcObject=stream; video.loop=false; video.muted=true; await video.play();
+    fit(); await loadModel(); goLive();
+    $('videoControls').classList.add('hide');
+  }catch(e){ showStartError(e,false); }
+}
+async function startVideo(file){
+  srcMode='file'; document.body.classList.add('filemode');
+  $('startScreen').classList.add('hide'); $('loadScreen').classList.remove('hide');
+  try{
+    if(video.srcObject){ video.srcObject.getTracks().forEach(t=>t.stop()); video.srcObject=null; }
+    video.src=URL.createObjectURL(file); video.loop=true; video.muted=true; video.playsInline=true;
+    await new Promise((res,rej)=>{ video.onloadeddata=res; video.onerror=()=>rej(new Error('unsupported format')); });
+    await video.play(); fit(); await loadModel(); goLive();
+    $('videoControls').classList.remove('hide');
+  }catch(e){ showStartError(e,true); }
 }
 $('startBtn').onclick=start;
+$('videoBtn').onclick=()=>$('videoFile').click();
+$('videoFile').onchange=(e)=>{ const f=e.target.files && e.target.files[0]; if(f) startVideo(f); };
+$('vcPlay').onclick=()=>{ if(video.paused){video.play();$('vcPlay').textContent='⏸';} else {video.pause();$('vcPlay').textContent='▶';} };
+$('vcRestart').onclick=()=>{ video.currentTime=0; video.play(); $('vcPlay').textContent='⏸'; };
+$('vcCamera').onclick=()=>{ running=false; start(); };
 
 // ---------- intake UI ----------
 function buildIntake(){
