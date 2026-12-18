@@ -20,10 +20,16 @@
   --voice:'Cormorant Garamond',serif; --ui:'Albert Sans',sans-serif;
 }
 *{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent}
-html,body{height:100%}
-body{background:#141414;font-family:var(--ui);color:var(--mocha);display:flex;align-items:center;justify-content:center;min-height:100vh}
-.phone{width:100%;max-width:440px;height:100vh;background:var(--linen);display:flex;flex-direction:column;overflow:hidden;position:relative}
-@media(min-width:480px){.phone{border-radius:38px;box-shadow:0 30px 80px rgba(0,0,0,.5);height:880px;max-height:94vh;margin:16px 0}}
+html,body{height:100%;width:100%}
+/* On small screens the phone fills the viewport; on wide screens it sits centered
+   as a "phone frame" with a shadow. Classic block centering via margin:0 auto so
+   it works on every device — flex centering was failing on some Pixel displays. */
+body{background:#141414;font-family:var(--ui);color:var(--mocha);min-height:100vh;margin:0;padding:0}
+.phone{width:100%;max-width:440px;height:100vh;background:var(--linen);display:flex;flex-direction:column;overflow:hidden;position:relative;margin:0 auto}
+@media(min-width:480px){
+  body{display:flex;align-items:center;justify-content:center}
+  .phone{border-radius:38px;box-shadow:0 30px 80px rgba(0,0,0,.5);height:880px;max-height:94vh;margin:16px auto}
+}
 .stage{flex:1;overflow-y:auto;overscroll-behavior:contain;padding:26px 22px 26px;scrollbar-width:none}
 .stage::-webkit-scrollbar{display:none}
 .scr{display:none;animation:fade .35s ease}
