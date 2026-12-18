@@ -1287,8 +1287,19 @@ function unlockAudio(){
   }catch(e){}
 }
 
-/* ---------- Josephine MP3 library (Overhead, Coordination, Hundred) ---------- */
+/* ---------- Josephine MP3 library (Overhead, Coordination, Hundred + intros) ---------- */
 const JOSEPHINE_CLIPS = {
+  // System lines — greetings, setup, move intros, calibration confirmation
+  "Hello. I'm Josephine. If you can hear me, voice coaching is ready.": "system_hello",
+  "Screen down. I have you.": "system_screendown",
+  "Settle in. Phone side-on, at hip height.": "system_settlein",
+  "Overhead. I see you.": "system_seeyou_overhead",
+  "Coordination. I see you.": "system_seeyou_coordination",
+  "The Hundred. I see you.": "system_seeyou_hundred",
+  "Calibrated to you for Overhead. Now I read against your own range.": "system_calibrated_overhead",
+  "Calibrated to you for Coordination. Now I read against your own range.": "system_calibrated_coordination",
+  "Calibrated to you for The Hundred. Now I read against your own range.": "system_calibrated_hundred",
+  // Move cues, praise, prescriptions — Overhead
   "Send the thighs up and over, hips lifting.": "overhead_invert_cue",
   "That's it — the hips float cleanly up and over.": "overhead_invert_good",
   "Try three slow lifts, pausing where the hips feel light.": "overhead_invert_rx",
@@ -1368,6 +1379,12 @@ function sayWebSpeech(t){
   }catch(e){}
 }
 
+// STRICT_HOPE = true : only speak lines that have a Hope clip. All other
+// lines show on screen silently (no Web Speech fallback) so the voice stays
+// consistent. Set to false to re-enable Web Speech fallback for any line
+// that isn't yet in JOSEPHINE_CLIPS.
+const STRICT_HOPE = true;
+
 function say(t){
   $('lv-cue').textContent='"'+t+'"';
   if(muted) return;
@@ -1377,12 +1394,17 @@ function say(t){
     try{ speechSynthesis.cancel(); }catch(e){}
     voiceSpokeOnce = true;
     playJosephineClip(prefix, (ok)=>{
-      if(!ok) sayWebSpeech(t);  // fallback if MP3 fails to load/play
+      // If the MP3 fails to load/play (bad path, network), fall back to
+      // Web Speech so the user still hears the cue — but only outside
+      // STRICT_HOPE mode.
+      if(!ok && !STRICT_HOPE) sayWebSpeech(t);
     });
     return;
   }
-  // Fallback for lines not yet voiced by Hope
-  sayWebSpeech(t);
+  // No Hope clip for this line.
+  if(!STRICT_HOPE) sayWebSpeech(t);
+  // In STRICT_HOPE mode the text appears on screen but no voice plays,
+  // keeping the voice consistent across the session.
 }
 
 /* ---------- small helpers ---------- */
