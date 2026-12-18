@@ -166,7 +166,7 @@ body.castmode h1,body.castmode .modecard,body.castmode .card{color:var(--linen)}
     <p class="sub" style="margin-top:10px">A voice coach for the reformer. Prop your phone side-on, lie back, and practise. Josephine watches your movement and speaks only when it helps.</p>
   </div>
   <div class="card"><p class="sm"><b>Before you begin.</b> Everything is read on this phone — no video is uploaded or stored. Josephine is a practice guide, not medical advice. Stop if anything hurts, and check with a professional if you are pregnant, injured, or recovering.</p>
-  <label class="sm" style="display:flex;gap:10px;align-items:center;margin-top:12px;cursor:pointer"><input type="checkbox" id="agree" style="width:22px;height:22px;accent-color:#1E5F3E"> I understand and want to begin</label></div>
+  <label for="agree" class="sm" style="display:flex;gap:10px;align-items:center;margin-top:12px;cursor:pointer;min-height:30px"><input type="checkbox" id="agree" style="width:24px;height:24px;flex-shrink:0;accent-color:#1E5F3E;cursor:pointer"><span>I understand and want to begin</span></label></div>
   <button class="btn" id="begin" disabled>Begin</button>
   <p class="mut center" style="margin-top:12px">Readings are a guide and improve as you calibrate.</p>
 </section>
@@ -1633,9 +1633,21 @@ function buildIntake(){
    WIRING
    =================================================================== */
 // welcome / consent
-$('agree').onchange=e=>$('begin').disabled=!e.target.checked;
+// Checkbox → Begin button: listen on multiple events so no mobile browser
+// quirk can silently swallow the state change. Read the DOM state each time
+// rather than trusting the event target, in case of label delegation edge cases.
+function syncBeginState(){ $('begin').disabled = !$('agree').checked; }
+['change','click','input','touchend'].forEach(ev=>$('agree').addEventListener(ev, syncBeginState));
+syncBeginState(); // initial sync (in case the browser pre-filled the checkbox)
 try{ if(localStorage.getItem('el-agree')==='1') go('home'); }catch(e){}
-$('begin').addEventListener('click',()=>{ try{localStorage.setItem('el-agree','1');}catch(e){} unlockAudio(); go('home'); });
+$('begin').addEventListener('click',()=>{
+  // Belt-and-braces: even if syncBeginState didn't fire, if the checkbox is
+  // checked right now the user agreed and we proceed; otherwise do nothing.
+  if(!$('agree').checked) return;
+  try{localStorage.setItem('el-agree','1');}catch(e){}
+  unlockAudio();
+  go('home');
+});
 // Any first tap in the app also unlocks audio (covers users who skipped the welcome)
 document.addEventListener('click', ()=>{ unlockAudio(); }, {once:true, capture:true});
 
