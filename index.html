@@ -1287,21 +1287,78 @@ function unlockAudio(){
   }catch(e){}
 }
 
-function say(t){
-  $('lv-cue').textContent='"'+t+'"';
-  if(muted) return;
+/* ---------- Josephine MP3 library (Overhead, Coordination, Hundred) ---------- */
+const JOSEPHINE_CLIPS = {
+  "Send the thighs up and over, hips lifting.": "overhead_invert_cue",
+  "That's it — the hips float cleanly up and over.": "overhead_invert_good",
+  "Try three slow lifts, pausing where the hips feel light.": "overhead_invert_rx",
+  "Let's keep the legs straight and together.": "overhead_legsLong_cue",
+  "Lovely — legs stay long and joined.": "overhead_legsLong_good",
+  "Try five reps with a soft block between the ankles.": "overhead_legsLong_rx",
+  "Lower vertebra by vertebra, with control.": "overhead_control_cue",
+  "Lovely — the roll-down is slow and articulate.": "overhead_control_good",
+  "Halve the tempo on the way down, four counts.": "overhead_control_rx",
+  "Hold the curl — keep the chest lifted on the open.": "coordination_curl_cue",
+  "Just like that — the curl stays high through the whole sequence.": "coordination_curl_good",
+  "Try three curl-ups with a five-breath hold at the top.": "coordination_curl_rx",
+  "Reach the legs long on a low diagonal.": "coordination_legAngle_cue",
+  "Just like that — legs reach long on a steady diagonal.": "coordination_legAngle_good",
+  "Keep the legs higher at first, lower only as the core holds.": "coordination_legAngle_rx",
+  "Open the legs no wider than the reformer frame.": "coordination_width_cue",
+  "Beautiful — the open stays neat, inside the frame.": "coordination_width_good",
+  "Open to a hand's width at first, then build.": "coordination_width_rx",
+  "Let's keep the ribs down and the powerhouse engaged.": "coordination_core_cue",
+  "Yes — the centre stays quiet and strong.": "coordination_core_good",
+  "Try ten breaths with hands on the ribs before you begin.": "coordination_core_rx",
+  "Straight legs on a low diagonal — or tabletop if the back strains.": "hundred_legs_cue",
+  "Lovely — the legs hold a steady, honest line.": "hundred_legs_good",
+  "Tabletop legs for two sets of ten breaths, then extend.": "hundred_legs_rx",
+  "Curl the head and chest up — gaze to the navel, nice and steady.": "hundred_curl_cue",
+  "Just like that — the curl stays high through the breath.": "hundred_curl_good",
+  "Knit the ribs down, keep the low back supported, no rush.": "hundred_ribs_cue",
+  "Lovely — ribs stay knitted, the back supported.": "hundred_ribs_good",
+  "Pump the arms from the back, long and straight, nice and steady.": "hundred_pump_cue",
+  "That's it — a steady pump, driven from the back.": "hundred_pump_good",
+  "Try ten breaths of pumping with lighter straps.": "hundred_pump_rx",
+};
+let josephineLastPicks = {};
+let josephineAudio = null;
+
+function playJosephineClip(prefix, onDone){
+  // Pick a variant 1..4, avoiding the last one used for this prefix
+  let variants = [1,2,3,4];
+  if(josephineLastPicks[prefix]){
+    variants = variants.filter(v => v !== josephineLastPicks[prefix]);
+  }
+  const v = variants[Math.floor(Math.random() * variants.length)];
+  josephineLastPicks[prefix] = v;
+  // Stop any previous Josephine audio
+  if(josephineAudio){ try{ josephineAudio.pause(); josephineAudio.src=''; }catch(e){} }
+  const audio = new Audio('audio/josephine/'+prefix+'_v'+v+'.mp3');
+  audio.volume = 1.0;
+  josephineAudio = audio;
+  audio.addEventListener('ended', ()=>{
+    if(josephineAudio===audio) josephineAudio=null;
+    if(onDone) onDone(true);
+  }, {once:true});
+  audio.addEventListener('error', ()=>{
+    if(josephineAudio===audio) josephineAudio=null;
+    if(onDone) onDone(false);
+  }, {once:true});
+  audio.play().catch(()=>{
+    if(josephineAudio===audio) josephineAudio=null;
+    if(onDone) onDone(false);
+  });
+}
+
+function sayWebSpeech(t){
   try{
-    // On iOS, calling cancel() before the first real utterance can block audio.
-    // Only cancel once we've successfully spoken at least once in this session.
     if(voiceSpokeOnce){ try{ speechSynthesis.cancel(); }catch(e){} }
     const u=new SpeechSynthesisUtterance(t);
     if(voiceObj) u.voice=voiceObj;
-    // Josephine: slightly slower and a touch higher pitch, more soothing.
     u.rate=.85; u.pitch=1.1; u.volume=1;
     u.onstart=()=>{ voiceSpokeOnce=true; };
     speechSynthesis.speak(u);
-    // If after a beat the engine says nothing is speaking/pending, the device
-    // probably has the mute switch on (iOS) or voice is unavailable — tell the user.
     setTimeout(()=>{
       if(!voiceSpokeOnce && !muted){
         const w=$('lv-voicewarn');
@@ -1309,6 +1366,23 @@ function say(t){
       }
     }, 1500);
   }catch(e){}
+}
+
+function say(t){
+  $('lv-cue').textContent='"'+t+'"';
+  if(muted) return;
+  // Prefer Josephine MP3 when a clip exists for this exact line
+  const prefix = JOSEPHINE_CLIPS[t];
+  if(prefix){
+    try{ speechSynthesis.cancel(); }catch(e){}
+    voiceSpokeOnce = true;
+    playJosephineClip(prefix, (ok)=>{
+      if(!ok) sayWebSpeech(t);  // fallback if MP3 fails to load/play
+    });
+    return;
+  }
+  // Fallback for lines not yet voiced by Hope
+  sayWebSpeech(t);
 }
 
 /* ---------- small helpers ---------- */
@@ -1483,6 +1557,7 @@ function lvStop(){
   document.body.classList.remove('filemode');
   $('move-veil').hidden=true;
   try{ speechSynthesis.cancel(); }catch(e){}
+  if(josephineAudio){ try{ josephineAudio.pause(); josephineAudio.src=''; }catch(e){} josephineAudio=null; }
   if(LV.stream){ LV.stream.getTracks().forEach(t=>t.stop()); LV.stream=null; }
   const v=$('lv-v'); if(v){ v.pause(); if(v.src){URL.revokeObjectURL(v.src);v.removeAttribute('src');v.load();} v.srcObject=null; }
   if(LV.fileURL){ LV.fileURL=null; }
