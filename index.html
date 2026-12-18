@@ -20,6 +20,10 @@
   --voice:'Cormorant Garamond',serif; --ui:'Albert Sans',sans-serif;
 }
 *{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+/* Always honour the HTML `hidden` attribute, even on elements that have an
+   explicit `display: flex/grid/etc.` rule. Without this, the later display
+   rule wins over the UA stylesheet's `[hidden]{display:none}`. */
+[hidden]{display:none !important}
 html,body{height:100%;width:100%}
 /* On small screens the phone fills the viewport; on wide screens it sits centered
    as a "phone frame" with a shadow. Classic block centering via margin:0 auto so
@@ -49,6 +53,9 @@ h1{font-family:'Archivo',var(--ui);font-weight:800;font-size:28px;line-height:1.
 .btn{display:block;width:100%;border:0;border-radius:999px;padding:15px;font-family:var(--ui);font-size:14px;font-weight:700;background:var(--mocha);color:#fff;cursor:pointer;text-align:center}
 .btn:active{transform:scale(.985)}
 .btn:disabled{opacity:.35;cursor:default}
+.btn.is-dim{opacity:.5} /* visual only — the button is still fully tappable */
+@keyframes shake{0%,100%{transform:translateX(0)}20%,60%{transform:translateX(-6px)}40%,80%{transform:translateX(6px)}}
+.shake{animation:shake .35s ease-in-out}
 .btn.ghost{background:transparent;color:var(--mocha);border:1.5px solid var(--mocha)}
 .btn.small{padding:9px 16px;font-size:12.5px;border-radius:999px;width:auto;display:inline-block}
 .grid2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
@@ -167,7 +174,7 @@ body.castmode h1,body.castmode .modecard,body.castmode .card{color:var(--linen)}
   </div>
   <div class="card"><p class="sm"><b>Before you begin.</b> Everything is read on this phone — no video is uploaded or stored. Josephine is a practice guide, not medical advice. Stop if anything hurts, and check with a professional if you are pregnant, injured, or recovering.</p>
   <label for="agree" class="sm" style="display:flex;gap:10px;align-items:center;margin-top:12px;cursor:pointer;min-height:30px"><input type="checkbox" id="agree" style="width:24px;height:24px;flex-shrink:0;accent-color:#1E5F3E;cursor:pointer"><span>I understand and want to begin</span></label></div>
-  <button class="btn" id="begin" disabled>Begin</button>
+  <button class="btn is-dim" id="begin">Begin</button>
   <p class="mut center" style="margin-top:12px">Readings are a guide and improve as you calibrate.</p>
 </section>
 
@@ -1210,15 +1217,21 @@ async function getLandmarker(msg){
   if(landmarker) return landmarker;
   if(msg) msg("Waking the eye · about 10 MB, once");
   for(let i=0;i<100 && !mpReady;i++){ await new Promise(r=>setTimeout(r,100)); }
-  if(!window.__mp) throw new Error("pose model script did not load");
+  if(!window.__mp) throw new Error("MediaPipe library did not load (CDN blocked?). Try the deployed site.");
   const {FilesetResolver,PoseLandmarker}=window.__mp;
-  const files=await FilesetResolver.forVisionTasks("https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14/wasm");
+  let files;
+  try{ files=await FilesetResolver.forVisionTasks("https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14/wasm"); }
+  catch(e){ throw new Error("WASM runtime fetch failed: "+(e.message||e)); }
   const MODEL="https://storage.googleapis.com/mediapipe-models/pose_landmarker/pose_landmarker_lite/float16/latest/pose_landmarker_lite.task";
   const mk=(delegate)=>PoseLandmarker.createFromOptions(files,{
     baseOptions:{modelAssetPath:MODEL, delegate}, runningMode:"VIDEO", numPoses:1,
     minPoseDetectionConfidence:0.4, minTrackingConfidence:0.4 });
   try{ landmarker=await mk("GPU"); }
-  catch(e){ if(msg)msg("Waking the eye (CPU)…"); landmarker=await mk("CPU"); }
+  catch(e){
+    if(msg)msg("Waking the eye (CPU)…");
+    try{ landmarker=await mk("CPU"); }
+    catch(e2){ throw new Error("Pose model fetch blocked (storage.googleapis.com): "+(e2.message||e2)); }
+  }
   return landmarker;
 }
 
@@ -1360,7 +1373,24 @@ async function lvStartFile(file){
 async function lvBegin(){
   $('lv-start').style.display='none';
   say('Screen down. I have you.');
-  const p=await getLandmarker(t=>{$('lv-move').textContent=t;});
+  let p;
+  try{
+    p = await getLandmarker(t=>{$('lv-move').textContent=t;});
+  }catch(e){
+    // Model/CDN load failed — surface it visibly instead of silent dead state.
+    // Most common cause here: the sandboxed claude.ai artifact can't reach
+    // storage.googleapis.com for the pose model. The self-hosted GitHub Pages
+    // version has no such restriction.
+    $('lv-start').style.display='';
+    const err = $('lv-err');
+    err.innerHTML = "Pose model couldn't load: " + (e && e.message ? e.message : 'unknown error') +
+      "<br><br>If you're testing the Claude artifact preview, the pose model's host is blocked here. " +
+      "Try the camera on your self-hosted site (tovilam.github.io/elemental-coach) instead.";
+    err.style.color = '#ffb3a0';
+    console.error('getLandmarker failed:', e);
+    LV.on = false;
+    return;
+  }
   lvReset(); LV.on=true;
   try{ LV.wake=await navigator.wakeLock.request('screen'); }catch(e){}
   if(LV.srcMode==='camera'){ $('move-veil').hidden=false; }
@@ -1633,18 +1663,24 @@ function buildIntake(){
    WIRING
    =================================================================== */
 // welcome / consent
-// Checkbox → Begin button: listen on multiple events so no mobile browser
-// quirk can silently swallow the state change. Read the DOM state each time
-// rather than trusting the event target, in case of label delegation edge cases.
-function syncBeginState(){ $('begin').disabled = !$('agree').checked; }
+// Begin button is NEVER truly disabled — it's always clickable so no mobile
+// browser can swallow the tap. The dim look is purely a class (.is-dim).
+// Click handler reads the checkbox state at tap time and either proceeds or
+// shakes the consent card to draw attention. This path works even if no
+// change/click event ever fires on the checkbox itself.
+function syncBeginState(){ $('begin').classList.toggle('is-dim', !$('agree').checked); }
 ['change','click','input','touchend'].forEach(ev=>$('agree').addEventListener(ev, syncBeginState));
-syncBeginState(); // initial sync (in case the browser pre-filled the checkbox)
+syncBeginState();
 try{ if(localStorage.getItem('el-agree')==='1') go('home'); }catch(e){}
 $('begin').addEventListener('click',()=>{
-  // Belt-and-braces: even if syncBeginState didn't fire, if the checkbox is
-  // checked right now the user agreed and we proceed; otherwise do nothing.
-  if(!$('agree').checked) return;
+  if(!$('agree').checked){
+    // Shake the consent card to draw attention.
+    const card = document.querySelector('#s-welcome .card');
+    if(card){ card.classList.remove('shake'); void card.offsetWidth; card.classList.add('shake'); }
+    return;
+  }
   try{localStorage.setItem('el-agree','1');}catch(e){}
+  $('begin').classList.remove('is-dim');
   unlockAudio();
   go('home');
 });
@@ -1830,23 +1866,8 @@ th{background:#f1efe9;font-family:'Helvetica Neue',sans-serif;font-weight:700;fo
 <div class="foot">Elemental · Coach · on-device · not medical advice</div>
 
 <div class="btns">
-  <button class="ghost" onclick="window.print()">Save as PDF</button>
-  <button onclick="window.pdfDownload&&window.pdfDownload()">Download PDF</button>
+  <button onclick="window.print()">Save as PDF</button>
 </div>
-
-<script src="https://cdn.jsdelivr.net/npm/jspdf@2.5.1/dist/jspdf.umd.min.js"></script>
-<script src="https://cdn.jsdelivr.net/npm/html2canvas@1.4.1/dist/html2canvas.min.js"></script>
-<script>
-window.pdfDownload=async function(){
-  if(!window.html2canvas||!window.jspdf){ window.print(); return; }
-  const node=document.body; const canvas=await window.html2canvas(node,{backgroundColor:'#ffffff',scale:2});
-  const img=canvas.toDataURL('image/png');
-  const pdf=new window.jspdf.jsPDF({unit:'in',format:'letter',orientation:'portrait'});
-  const w=8.5,h=11,ratio=canvas.width/canvas.height; const iw=w-0.6, ih=iw/ratio;
-  pdf.addImage(img,'PNG',0.3,0.3,iw,Math.min(ih,h-0.6));
-  pdf.save('elemental-coach-report-${d.toISOString().slice(0,10)}.pdf');
-};
-</script>
 </body></html>`;
 }
 
