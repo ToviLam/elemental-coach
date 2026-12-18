@@ -1335,6 +1335,9 @@ const JOSEPHINE_CLIPS = {
 let josephineLastPicks = {};
 let josephineAudio = null;
 
+// Clips are split across two GitHub folders (web upload cap). Try in order.
+const JOSEPHINE_FOLDERS = ['audio/josephine/', 'audio/josephine2/'];
+
 function playJosephineClip(prefix, onDone){
   // Pick a variant 1..4, avoiding the last one used for this prefix
   let variants = [1,2,3,4];
@@ -1345,21 +1348,35 @@ function playJosephineClip(prefix, onDone){
   josephineLastPicks[prefix] = v;
   // Stop any previous Josephine audio
   if(josephineAudio){ try{ josephineAudio.pause(); josephineAudio.src=''; }catch(e){} }
-  const audio = new Audio('audio/josephine/'+prefix+'_v'+v+'.mp3');
-  audio.volume = 1.0;
-  josephineAudio = audio;
-  audio.addEventListener('ended', ()=>{
-    if(josephineAudio===audio) josephineAudio=null;
-    if(onDone) onDone(true);
-  }, {once:true});
-  audio.addEventListener('error', ()=>{
-    if(josephineAudio===audio) josephineAudio=null;
-    if(onDone) onDone(false);
-  }, {once:true});
-  audio.play().catch(()=>{
-    if(josephineAudio===audio) josephineAudio=null;
-    if(onDone) onDone(false);
-  });
+
+  const filename = prefix+'_v'+v+'.mp3';
+  let folderIdx = 0;
+
+  function tryFolder(){
+    if(folderIdx >= JOSEPHINE_FOLDERS.length){
+      // Not found in any folder — give up and let fallback handle
+      if(onDone) onDone(false);
+      return;
+    }
+    const audio = new Audio(JOSEPHINE_FOLDERS[folderIdx] + filename);
+    audio.volume = 1.0;
+    josephineAudio = audio;
+    audio.addEventListener('ended', ()=>{
+      if(josephineAudio===audio) josephineAudio=null;
+      if(onDone) onDone(true);
+    }, {once:true});
+    audio.addEventListener('error', ()=>{
+      // 404 on this folder — try the next one
+      folderIdx++;
+      tryFolder();
+    }, {once:true});
+    audio.play().catch(()=>{
+      // play() rejected (autoplay blocked, or load failed) — try next folder
+      folderIdx++;
+      tryFolder();
+    });
+  }
+  tryFolder();
 }
 
 function sayWebSpeech(t){
