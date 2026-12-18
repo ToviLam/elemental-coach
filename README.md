@@ -11,7 +11,7 @@ Form is scored against *your* body, for every ability level.
 ## Two ways to practise
 
 **1 · Practise with Josephine's voice** *(live)*
-Phone side-on at hip height, screen down. Josephine auto-detects the movement across the full classical reformer repertoire — all 50 classified moves, covering every slot of the classical 24 — and speaks a cue only when a fault holds. Praise comes only when the whole shape is clean. On-screen you still get three live quality meters (Control / Stillness / Symmetry), a big 0–100 form score, a phases bar and a check list, but the point is you don't need to watch them.
+Phone side-on at hip height, screen down. In live mode Josephine auto-detects the movement across the full classical reformer repertoire — all 50 classified moves, covering every slot of the classical 24 — and speaks a cue only when a fault holds. Praise comes only when the whole shape is clean. On-screen you still get three live quality meters (Control / Stillness / Symmetry), a big 0–100 form score, a phases bar and a check list, but the point is you don't need to watch them. In the film reader, the move you pick from the dropdown is trusted — the auto-classifier is bypassed so the app scores against what you actually did, not what it guessed you did.
 
 **2 · Read a film of your practice**
 No reformer, or want a careful post-mortem? Pick any side-on clip and the app plays it through the full live dashboard scoring every frame. Add a **teacher's film** and it also aligns your knee trace to theirs (dynamic time-warping) and gives you a **Match** score and tempo ratio.

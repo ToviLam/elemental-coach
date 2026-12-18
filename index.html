@@ -381,7 +381,7 @@ const MOVES = {
   hundred: {
     name:"The Hundred", sub:"supine · side", conf:"high",
     phases:["lift","pump","breathe","hold"],
-    detect:(a)=> a.lying && a.curlUp && a.legAngle<55 && !a.plank && a.armPump>=3,
+    detect:(a)=> a.lying && a.curlUp && a.legAngle<55 && !a.plank && a.armPump>=2 && !a.kneeMoving,
     checks:[
       {id:"legs", label:"Legs lifted", fam:"control", read:a=>a.legAngle, kind:"range", min:15, max:55, cue:"Straight legs on a low diagonal — or tabletop if the back strains.", good:"Lovely — the legs hold a steady, honest line.", rx:"Tabletop legs for two sets of ten breaths, then extend."},
       {id:"curl", label:"Chest curl", fam:"control", read:a=>a.curlHeight, kind:"min", min:0.10, cue:"Curl the head and chest up — gaze to the navel, nice and steady.", good:"Just like that — the curl stays high through the breath.", rx:"Try three curl-ups with a five-breath hold at the top."},
@@ -456,7 +456,7 @@ const MOVES = {
   backstroke: {
     name:"Backstroke", sub:"long box · side", conf:"approx",
     phases:["curl","reach","circle","return"],
-    detect:(a)=> a.lying && a.curlUp && a.armPump>=2 && a.legAngle>30 && a.legAngle<80 && !a.inverted,
+    detect:(a)=> a.lying && a.curlUp && a.armPump>=2 && a.kneeMoving && a.legAngle>30 && a.legAngle<80 && !a.inverted,
     checks:[
       {id:"curl",label:"Curl held", fam:"control", read:a=>a.curlHeight, kind:"min", min:0.08, cue:"Hold the upper-body curl throughout, nice and steady.", good:"Yes — the curl holds steady through the circle.", rx:"Try three held curls before adding the arms and legs."},
       {id:"reach",label:"Arm/leg reach", fam:"control", read:a=>a.legAngle, target:55, ok:18, bad:40, cue:"Reach the arms and legs to the high diagonal, with me.", good:"Just like that — a long reach to the high diagonal.", rx:"Reach to half range at first, then lengthen."},
@@ -1419,6 +1419,7 @@ function lvReset(){ LV.feat=makeFeatures(); LV.det=makeDetector(); LV.T=tally();
 
 async function lvStartCamera(){
   $('lv-err').textContent=''; LV.srcMode='camera'; document.body.classList.remove('filemode');
+  LV.lockedMove = null;  // Live/camera mode always auto-detects.
   $('lv-filecontrols').hidden=true;
   say('Settle in. Phone side-on, at hip height.');
   try{
@@ -1432,8 +1433,11 @@ async function lvStartCamera(){
   const v=$('lv-v'); if(v.src){URL.revokeObjectURL(v.src);v.removeAttribute('src');} v.srcObject=LV.stream; v.loop=false; await v.play();
   await lvBegin();
 }
-async function lvStartFile(file){
+async function lvStartFile(file, lockedMoveKey){
   $('lv-err').textContent=''; LV.srcMode='file'; document.body.classList.add('filemode');
+  // Film Reader trusts the user's picked move — classifier is skipped.
+  // If no move was picked (or the key is unknown), fall back to auto-detect.
+  LV.lockedMove = (lockedMoveKey && MOVES[lockedMoveKey]) ? lockedMoveKey : null;
   const v=$('lv-v');
   try{
     if(LV.stream){LV.stream.getTracks().forEach(t=>t.stop());LV.stream=null;} v.srcObject=null;
@@ -1487,7 +1491,9 @@ async function lvTick(p){
     if(lm){
       const a=LV.feat(lm);
       if(a.vis>0.3){
-        const mk=LV.det(a);
+        // Film Reader: trust the user's picked move (LV.lockedMove).
+        // Live/camera mode: auto-detect as before.
+        const mk = LV.lockedMove || LV.det(a);
         if(mk){
           const m=MOVES[mk];
           if(mk!==LV.lastMove){
@@ -1558,6 +1564,7 @@ function lvStop(){
   $('move-veil').hidden=true;
   try{ speechSynthesis.cancel(); }catch(e){}
   if(josephineAudio){ try{ josephineAudio.pause(); josephineAudio.src=''; }catch(e){} josephineAudio=null; }
+  LV.lockedMove = null;  // clear any Film Reader lock when the session ends
   if(LV.stream){ LV.stream.getTracks().forEach(t=>t.stop()); LV.stream=null; }
   const v=$('lv-v'); if(v){ v.pause(); if(v.src){URL.revokeObjectURL(v.src);v.removeAttribute('src');v.load();} v.srcObject=null; }
   if(LV.fileURL){ LV.fileURL=null; }
@@ -1636,7 +1643,9 @@ async function rdRun(){
   if(myFile && !refFile){
     $('rd-msg').textContent='Opening your clip in the live coach…';
     go('live');
-    await lvStartFile(myFile);
+    // Pass the user's picked move so Film Reader trusts their intent
+    // instead of re-classifying from pose signals.
+    await lvStartFile(myFile, $('rd-ex').value || null);
     return;
   }
   // Otherwise (teacher's film provided) run the DTW frame-aligned analysis.
