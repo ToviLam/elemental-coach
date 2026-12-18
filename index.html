@@ -69,8 +69,10 @@ hr.sp{border:0;border-top:1px solid var(--line);margin:18px 0}
 .intakeopt.on .box::after{content:'✓';color:#fff;font-size:14px;position:absolute;inset:0;display:flex;align-items:center;justify-content:center}
 
 /* ---- live eye ---- */
-.lv-stage{position:relative;aspect-ratio:3/4;max-height:50vh;width:100%;border-radius:16px;background:var(--mocha);overflow:hidden}
-.lv-stage video,.lv-stage canvas{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;transform:scaleX(-1)}
+/* Landscape 16:9 stage: shows the whole reformer + user, no crop. object-fit
+   contain letterboxes rather than cover-crops. */
+.lv-stage{position:relative;aspect-ratio:16/9;max-height:42vh;width:100%;border-radius:16px;background:var(--mocha);overflow:hidden}
+.lv-stage video,.lv-stage canvas{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;transform:scaleX(-1)}
 body.filemode .lv-stage video,body.filemode .lv-stage canvas{transform:none}
 .lv-start{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:18px;z-index:2}
 .lv-m{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:10px}
@@ -116,6 +118,33 @@ body.filemode .lv-stage video,body.filemode .lv-stage canvas{transform:none}
 .rd-trace svg{position:absolute;inset:0;width:100%;height:100%}
 .err{background:var(--terra-soft);color:#822104;border-radius:12px;padding:12px 14px;font-size:13px;margin-top:10px}
 .err[hidden]{display:none}
+
+/* -------------------------------------------------------------------------
+   CAST MODE — big-type TV layout, triggered by body.castmode or landscape.
+   Mirror the phone to a TV: readable 10 feet away, video fills, meters big.
+   ------------------------------------------------------------------------- */
+@media (orientation: landscape) and (min-aspect-ratio: 5/3){
+  body.inlive .phone{max-width:none;height:100vh;border-radius:0;box-shadow:none;margin:0}
+  body.inlive .stage{display:grid;grid-template-columns:3fr 1fr;grid-template-rows:auto 1fr;gap:12px;padding:12px 16px;overflow:hidden}
+  body.inlive #s-live.on{display:grid;grid-column:1/-1;grid-template-columns:3fr 1fr;grid-template-rows:auto 1fr auto;gap:12px;height:100%}
+  body.inlive #s-live .lv-stage{grid-row:1 / span 3;grid-column:1;max-height:none;height:100%;aspect-ratio:auto}
+  body.inlive #s-live .lv-head{grid-column:2;grid-row:1;flex-direction:column;gap:6px;margin:0}
+  body.inlive #s-live .lv-head .name{font-size:22px}
+  body.inlive #s-live .lv-head .score{font-size:72px}
+  body.inlive #s-live .lv-phases{grid-column:2;grid-row:2;align-self:start}
+  body.inlive #s-live .lv-m{grid-column:2;grid-row:3;grid-template-columns:1fr;gap:6px}
+  body.inlive #s-live .lv-m .v{font-size:32px}
+  body.inlive #s-live p.voice{grid-column:1 / -1;font-size:28px;margin:0 0 4px;text-align:center}
+  body.inlive #s-live > *{grid-column:2}
+  body.inlive #s-live .lv-stage,body.inlive #s-live p.voice{grid-column:1 / -1}
+  body.inlive #s-live #lv-checks,body.inlive #s-live #lv-end,body.inlive #s-live .btn.ghost{display:none}
+  body.inlive #lv-eyebrow,body.inlive #lv-safety,body.inlive #lv-calibpanel,body.inlive #lv-improve,body.inlive #lv-filecontrols,body.inlive #lv-calibbtn,body.inlive #lv-voicewarn,body.inlive #lv-frame,body.inlive .lv-springsrow{display:none}
+}
+body.castmode .phone{max-width:none;height:100vh;border-radius:0;box-shadow:none;margin:0;background:#050605}
+body.castmode .stage{padding:16px}
+body.castmode h1,body.castmode .modecard,body.castmode .card{color:var(--linen)}
+.castbtn{display:inline-block;background:var(--card);border:1.5px solid var(--line);border-radius:999px;padding:8px 14px;font-family:var(--ui);font-size:12.5px;font-weight:700;color:var(--mocha);cursor:pointer;margin-left:8px}
+.castbtn.on{background:var(--amber);color:#fff;border-color:var(--amber)}
 </style>
 </head>
 <body>
@@ -127,10 +156,10 @@ body.filemode .lv-stage video,body.filemode .lv-stage canvas{transform:none}
   <div style="min-height:60vh;display:flex;flex-direction:column;justify-content:center" class="center">
     <div class="pausedot" aria-hidden="true"><i></i><i></i><b></b></div>
     <p class="eyebrow" style="margin-top:30px">Elemental · reformer coach</p>
-    <h1 style="font-size:34px">Screen down.<br>Kaia is listening.</h1>
-    <p class="sub" style="margin-top:10px">A voice coach for the reformer. Prop your phone side-on, lie back, and practise. Kaia watches your movement and speaks only when it helps.</p>
+    <h1 style="font-size:34px">Screen down.<br>Josephine is listening.</h1>
+    <p class="sub" style="margin-top:10px">A voice coach for the reformer. Prop your phone side-on, lie back, and practise. Josephine watches your movement and speaks only when it helps.</p>
   </div>
-  <div class="card"><p class="sm"><b>Before you begin.</b> Everything is read on this phone — no video is uploaded or stored. Kaia is a practice guide, not medical advice. Stop if anything hurts, and check with a professional if you are pregnant, injured, or recovering.</p>
+  <div class="card"><p class="sm"><b>Before you begin.</b> Everything is read on this phone — no video is uploaded or stored. Josephine is a practice guide, not medical advice. Stop if anything hurts, and check with a professional if you are pregnant, injured, or recovering.</p>
   <label class="sm" style="display:flex;gap:10px;align-items:center;margin-top:12px;cursor:pointer"><input type="checkbox" id="agree" style="width:22px;height:22px;accent-color:#1E5F3E"> I understand and want to begin</label></div>
   <button class="btn" id="begin" disabled>Begin</button>
   <p class="mut center" style="margin-top:12px">Readings are a guide and improve as you calibrate.</p>
@@ -141,25 +170,25 @@ body.filemode .lv-stage video,body.filemode .lv-stage canvas{transform:none}
   <p class="eyebrow">Tonight</p>
   <h1>How do you want<br>to practise?</h1>
   <p class="sub">On any reformer, of any make.</p>
-  <div class="modecard" onclick="go('live')"><b style="font-size:15px">Practise with Kaia's voice</b><br><span class="sm">Phone side-on, screen down. Kaia watches the full classical repertoire and cues you aloud.</span></div>
-  <div class="modecard" onclick="go('read')"><b style="font-size:15px">Read a film of your practice</b><br><span class="sm">No reformer to hand? Film yourself — or upload any clip — and let Kaia read it against the targets, or against a teacher's film.</span></div>
+  <div class="modecard" onclick="go('live')"><b style="font-size:15px">Practise with Josephine's voice</b><br><span class="sm">Phone side-on, screen down. Josephine watches the full classical repertoire and cues you aloud.</span></div>
+  <div class="modecard" onclick="go('read')"><b style="font-size:15px">Read a film of your practice</b><br><span class="sm">No reformer to hand? Film yourself — or upload any clip — and let Josephine read it against the targets, or against a teacher's film.</span></div>
   <div class="card"><p class="sm"><b>Setting the phone.</b> Side-on to the carriage, about two metres away, at hip height. Whole body and footbar in frame. Even light, fitted clothes.</p></div>
   <div class="row" style="margin-top:4px">
     <button class="btn ghost small" onclick="go('about')">About you</button>
     <span class="mut">Optional · tunes safety cues</span>
   </div>
-  <p class="mut" style="margin-top:14px">Kaia speaks at most every few seconds, only when a fault holds. No streaks, no scores to chase.</p>
+  <p class="mut" style="margin-top:14px">Josephine speaks at most every few seconds, only when a fault holds. No streaks, no scores to chase.</p>
 </section>
 
 <!-- ABOUT YOU (safety intake) -->
 <section class="scr" id="s-about">
   <p class="eyebrow">About you</p>
-  <h1 style="font-size:26px">A few things, so Kaia<br>can take care.</h1>
-  <p class="sub">All optional, and kept only on this phone. These never block a movement — Kaia just adds a gentle word of care where it helps. Not medical advice.</p>
+  <h1 style="font-size:26px">A few things, so Josephine<br>can take care.</h1>
+  <p class="sub">All optional, and kept only on this phone. These never block a movement — Josephine just adds a gentle word of care where it helps. Not medical advice.</p>
   <div id="intakeOpts"></div>
   <button class="btn" id="intakeSave" style="margin-top:6px">Save</button>
   <button class="btn ghost" id="intakeClear" style="margin-top:8px">Clear all</button>
-  <p class="mut center" style="margin-top:12px">We don't ask your height or weight — the angles Kaia reads don't depend on them, and the framing check keeps the camera honest.</p>
+  <p class="mut center" style="margin-top:12px">We don't ask your height or weight — the angles Josephine reads don't depend on them, and the framing check keeps the camera honest.</p>
 </section>
 
 <!-- LIVE EYE -->
@@ -171,7 +200,7 @@ body.filemode .lv-stage video,body.filemode .lv-stage canvas{transform:none}
       <div class="pausedot" aria-hidden="true"><i></i><i></i><b></b></div>
       <p class="sm" style="color:#fff;margin:14px 0 12px;max-width:260px">Phone side-on at hip height, whole body in frame. Nothing leaves this phone.</p>
       <button class="btn small" id="lv-go" style="background:var(--linen);color:var(--mocha)">Open the camera</button>
-      <button class="btn small ghost" id="lv-voicetest" style="color:#fff;border-color:#4C4C47;margin-top:8px">🔊 Test Kaia's voice</button>
+      <button class="btn small ghost" id="lv-voicetest" style="color:#fff;border-color:#4C4C47;margin-top:8px">🔊 Test Josephine's voice</button>
       <p class="mut" id="lv-err" style="color:#fff;margin-top:10px;max-width:270px"></p>
     </div>
   </div>
@@ -186,6 +215,7 @@ body.filemode .lv-stage video,body.filemode .lv-stage canvas{transform:none}
         <select id="lv-springs-sel" class="tag" style="border:0;background:var(--well)" onchange="document.getElementById('lv-springs').textContent=this.value">
           <option>1R</option><option>1B</option><option>1R 1B</option><option selected>2R 1B</option><option>3R</option>
         </select><span id="lv-springs" hidden>2R 1B</span>
+        <button class="castbtn" id="lv-castbtn" title="Cast layout for a TV">📺 Cast</button>
       </div>
     </div>
     <div class="headrt">
@@ -212,7 +242,7 @@ body.filemode .lv-stage video,body.filemode .lv-stage canvas{transform:none}
       <button class="btn small ghost" id="lv-improveno" style="flex:1">Not yet</button>
     </div>
   </div>
-  <div class="card" id="lv-checks" style="margin-bottom:12px"><p class="mut">Kaia reads the full classical repertoire. Get side-on and begin a movement.</p></div>
+  <div class="card" id="lv-checks" style="margin-bottom:12px"><p class="mut">Josephine reads the full classical repertoire. Get side-on and begin a movement.</p></div>
   <div class="lv-controls" id="lv-filecontrols" hidden>
     <button id="lv-play">⏸ Pause</button><button id="lv-restart">↺ Restart</button><button id="lv-tocam">Use camera</button>
   </div>
@@ -223,7 +253,7 @@ body.filemode .lv-stage video,body.filemode .lv-stage canvas{transform:none}
 
 <!-- LIVE REVIEW -->
 <section class="scr" id="s-livereview">
-  <p class="eyebrow">What Kaia saw</p>
+  <p class="eyebrow">What Josephine saw</p>
   <h1 class="voice" style="font-style:italic;font-size:28px" id="lr-head">That was a grounded one.</h1>
   <p class="sub" id="lr-sub"></p>
   <div class="row" style="margin-bottom:10px"><b style="font-size:13px;color:var(--amber);letter-spacing:.08em;text-transform:uppercase">Form score</b><span style="font-size:32px;font-weight:800;letter-spacing:-1.5px;color:var(--mocha)" id="lr-score">—</span></div>
@@ -231,6 +261,7 @@ body.filemode .lv-stage video,body.filemode .lv-stage canvas{transform:none}
   <div class="card" id="lr-checks" style="margin-bottom:12px"></div>
   <div class="note forest" id="lr-aff"></div>
   <div class="note amber" id="lr-ref"></div>
+  <button class="btn" id="lr-report" style="margin-bottom:8px">📄 Save a report</button>
   <div style="display:flex;gap:8px">
     <button class="btn ghost" style="flex:1" onclick="go('read')">Read a film</button>
     <button class="btn" style="flex:1" onclick="go('home')">Done</button>
@@ -240,7 +271,7 @@ body.filemode .lv-stage video,body.filemode .lv-stage canvas{transform:none}
 <!-- READ A FILMED PRACTICE -->
 <section class="scr" id="s-read">
   <p class="eyebrow">Read a filmed practice</p>
-  <h1 class="voice" style="font-style:normal;font-size:28px">Film it. Kaia reads it.</h1>
+  <h1 class="voice" style="font-style:normal;font-size:28px">Film it. Josephine reads it.</h1>
   <p class="sub">Side-on, whole body in frame. Read against the anatomical targets for the movement, on any reformer of any make. Your film never leaves this phone.</p>
   <div class="rd-sel">
     <div><label for="rd-ex">Movement</label><select id="rd-ex"></select></div>
@@ -261,7 +292,7 @@ body.filemode .lv-stage video,body.filemode .lv-stage canvas{transform:none}
 
   <div id="rd-out" hidden>
     <hr class="sp">
-    <p class="eyebrow">What Kaia read</p>
+    <p class="eyebrow">What Josephine read</p>
     <h1 class="voice" style="font-style:italic;font-size:26px" id="rd-head"></h1>
     <p class="sub" id="rd-subl"></p>
     <div class="grid2" style="margin-bottom:12px" id="rd-metrics"></div>
@@ -272,13 +303,14 @@ body.filemode .lv-stage video,body.filemode .lv-stage canvas{transform:none}
     <div class="note forest" id="rd-aff"></div>
     <div class="note amber" id="rd-ref"></div>
     <button class="btn ghost" id="rd-play" style="margin-bottom:8px">Play it back</button>
+    <button class="btn" id="rd-report" style="margin-bottom:8px">📄 Save a report</button>
     <button class="btn" onclick="go('home')">Done</button>
   </div>
   <button class="btn ghost" style="margin-top:4px" onclick="go('home')">Back</button>
 </section>
 
 </div>
-<div id="move-veil" hidden><div class="pausedot" aria-hidden="true"><i></i><i></i><b></b></div><p class="voice" id="veil-move" style="color:#cfd8d2;font-size:22px;margin-top:22px">Finding you…</p><p style="color:#8E8E86;font-size:13px;margin-top:8px">Screen down. Kaia is listening with her eyes.</p><button id="veil-look" class="btn small ghost" style="margin-top:22px;color:#cfd8d2;border-color:#4C4C47">Look</button></div>
+<div id="move-veil" hidden><div class="pausedot" aria-hidden="true"><i></i><i></i><b></b></div><p class="voice" id="veil-move" style="color:#cfd8d2;font-size:22px;margin-top:22px">Finding you…</p><p style="color:#8E8E86;font-size:13px;margin-top:8px">Screen down. Josephine is listening with her eyes.</p><button id="veil-look" class="btn small ghost" style="margin-top:22px;color:#cfd8d2;border-color:#4C4C47">Look</button></div>
 </div>
 <script type="module">
 import {FilesetResolver, PoseLandmarker} from "https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14";
@@ -288,7 +320,7 @@ window.dispatchEvent(new Event('mp-ready'));
 <script>
 /* ===================================================================
    Elemental Coach — merged engine
-   Experience & voice coaching: Sam's "Kaia" design.
+   Experience & voice coaching: Sam's "Josephine" design.
    Movement engine (40 calibrated moves, calibration, progress,
    safety intake, frame-check): the Live Coach engine.
    Everything on-device. localStorage only. Not medical advice.
@@ -296,7 +328,7 @@ window.dispatchEvent(new Event('mp-ready'));
 const $=id=>document.getElementById(id);
 
 /* ---------- navigation ---------- */
-function go(s){document.querySelectorAll('.scr').forEach(x=>x.classList.remove('on'));const el=$('s-'+s);if(el)el.classList.add('on');$('stage').scrollTop=0;if(s!=='live')lvStop();}
+function go(s){document.querySelectorAll('.scr').forEach(x=>x.classList.remove('on'));const el=$('s-'+s);if(el)el.classList.add('on');$('stage').scrollTop=0;if(s!=='live')lvStop();document.body.classList.toggle('inlive', s==='live');}
 window.go=go;
 
 /* ===================================================================
@@ -306,8 +338,8 @@ window.go=go;
        -> the calibrated scoring band (from instructor clips)
      fam: "control" | "stillness" | "symmetry"
        -> which quality meter this check feeds
-     cue:  what Kaia says aloud when this check is off
-     good: what Kaia says when the whole move is clean (rotates)
+     cue:  what Josephine says aloud when this check is off
+     good: what Josephine says when the whole move is clean (rotates)
      rx:   the prescription shown in review when this is the weak point
    =================================================================== */
 const MOVES = {
@@ -317,9 +349,9 @@ const MOVES = {
     phases:["lift","over","lower","return"],
     detect:(a)=> a.lying && a.inverted && a.legAngle>55,
     checks:[
-      {id:"invert",label:"Hips over head", fam:"control", read:a=>a.legAngle, target:55, ok:22, bad:45, cue:"Send the thighs up and over, hips lifting.", good:"The hips float cleanly up and over.", rx:"Three slow lifts, pausing where the hips feel light."},
-      {id:"legsLong",label:"Legs long", fam:"control", read:a=>a.kneeAngle, target:178, ok:14, bad:40, cue:"Keep the legs straight and together.", good:"Legs stay long and joined.", rx:"Five reps with a soft block between the ankles."},
-      {id:"control",label:"Controlled", fam:"stillness", read:a=>a.pelvisMove, target:0, ok:6, bad:20, cue:"Lower vertebra by vertebra, with control.", good:"The roll-down is slow and articulate.", rx:"Halve the tempo on the way down, four counts."},
+      {id:"invert",label:"Hips over head", fam:"control", read:a=>a.legAngle, target:55, ok:22, bad:45, cue:"Send the thighs up and over, hips lifting.", good:"That's it — the hips float cleanly up and over.", rx:"Try three slow lifts, pausing where the hips feel light."},
+      {id:"legsLong",label:"Legs long", fam:"control", read:a=>a.kneeAngle, target:178, ok:14, bad:40, cue:"Let's keep the legs straight and together.", good:"Lovely — legs stay long and joined.", rx:"Try five reps with a soft block between the ankles."},
+      {id:"control",label:"Controlled", fam:"stillness", read:a=>a.pelvisMove, target:0, ok:6, bad:20, cue:"Lower vertebra by vertebra, with control.", good:"Lovely — the roll-down is slow and articulate.", rx:"Halve the tempo on the way down, four counts."},
     ],
   },
   coordination: {
@@ -327,10 +359,10 @@ const MOVES = {
     phases:["curl","open","close","bend"],
     detect:(a)=> a.lying && a.curlUp && a.kneeMoving && a.legAngle<40 && a.armPump<3,
     checks:[
-      {id:"curl",label:"Curl held", fam:"control", read:a=>a.curlHeight, kind:"min", min:0.08, cue:"Hold the curl — don't drop the chest on the open.", good:"The curl stays high through the whole sequence.", rx:"Three curl-ups with a five-breath hold at the top."},
-      {id:"legAngle",label:"Legs low diagonal", fam:"control", read:a=>a.legAngle, target:20, ok:14, bad:35, cue:"Reach the legs long on a low diagonal.", good:"Legs reach long on a steady diagonal.", rx:"Keep the legs higher at first, lower only as the core holds."},
-      {id:"width",label:"Open in frame", fam:"symmetry", read:a=>a.sym, kind:"min", min:70, cue:"Open the legs no wider than the reformer frame.", good:"The open stays neat, inside the frame.", rx:"Open to a hand's width at first, then build."},
-      {id:"core",label:"Core steady", fam:"stillness", read:a=>a.pelvisTilt, target:0, ok:8, bad:20, cue:"Keep the ribs down and the powerhouse engaged.", good:"The centre stays quiet and strong.", rx:"Ten breaths with hands on the ribs before you begin."},
+      {id:"curl",label:"Curl held", fam:"control", read:a=>a.curlHeight, kind:"min", min:0.08, cue:"Hold the curl — keep the chest lifted on the open.", good:"Just like that — the curl stays high through the whole sequence.", rx:"Try three curl-ups with a five-breath hold at the top."},
+      {id:"legAngle",label:"Legs low diagonal", fam:"control", read:a=>a.legAngle, target:20, ok:14, bad:35, cue:"Reach the legs long on a low diagonal.", good:"Just like that — legs reach long on a steady diagonal.", rx:"Keep the legs higher at first, lower only as the core holds."},
+      {id:"width",label:"Open in frame", fam:"symmetry", read:a=>a.sym, kind:"min", min:70, cue:"Open the legs no wider than the reformer frame.", good:"Beautiful — the open stays neat, inside the frame.", rx:"Open to a hand's width at first, then build."},
+      {id:"core",label:"Core steady", fam:"stillness", read:a=>a.pelvisTilt, target:0, ok:8, bad:20, cue:"Let's keep the ribs down and the powerhouse engaged.", good:"Yes — the centre stays quiet and strong.", rx:"Try ten breaths with hands on the ribs before you begin."},
     ],
   },
   hundred: {
@@ -338,10 +370,30 @@ const MOVES = {
     phases:["lift","pump","breathe","hold"],
     detect:(a)=> a.lying && a.curlUp && a.legAngle<55 && !a.plank && a.armPump>=3,
     checks:[
-      {id:"legs", label:"Legs lifted", fam:"control", read:a=>a.legAngle, kind:"range", min:15, max:55, cue:"Straight legs on a low diagonal — or tabletop if the back strains.", good:"The legs hold a steady, honest line.", rx:"Tabletop legs for two sets of ten breaths, then extend."},
-      {id:"curl", label:"Chest curl", fam:"control", read:a=>a.curlHeight, kind:"min", min:0.10, cue:"Curl the head and chest up — gaze to the navel.", good:"The curl stays high through the breath.", rx:"Three curl-ups with a five-breath hold at the top."},
-      {id:"ribs", label:"Ribs down", fam:"stillness", read:a=>a.pelvisTilt, target:0, ok:7, bad:18, cue:"Knit the ribs down, keep the low back supported.", good:"Ribs stay knitted, the back supported.", rx:"Ten breaths with hands on the ribs before you begin."},
-      {id:"pump", label:"Arm pump", fam:"control", read:a=>a.armPump, kind:"min", min:4, cue:"Pump the arms from the back, long and straight.", good:"A steady pump, driven from the back.", rx:"Ten breaths of pumping with lighter straps."},
+      {id:"legs", label:"Legs lifted", fam:"control", read:a=>a.legAngle, kind:"range", min:15, max:55, cue:"Straight legs on a low diagonal — or tabletop if the back strains.", good:"Lovely — the legs hold a steady, honest line.", rx:"Tabletop legs for two sets of ten breaths, then extend."},
+      {id:"curl", label:"Chest curl", fam:"control", read:a=>a.curlHeight, kind:"min", min:0.10, cue:"Curl the head and chest up — gaze to the navel, nice and steady.", good:"Just like that — the curl stays high through the breath.", rx:"Try three curl-ups with a five-breath hold at the top."},
+      {id:"ribs", label:"Ribs down", fam:"stillness", read:a=>a.pelvisTilt, target:0, ok:7, bad:18, cue:"Knit the ribs down, keep the low back supported, no rush.", good:"Lovely — ribs stay knitted, the back supported.", rx:"Try ten breaths with hands on the ribs before you begin."},
+      {id:"pump", label:"Arm pump", fam:"control", read:a=>a.armPump, kind:"min", min:4, cue:"Pump the arms from the back, long and straight, nice and steady.", good:"That's it — a steady pump, driven from the back.", rx:"Try ten breaths of pumping with lighter straps."},
+    ],
+  },
+  footworksingleleg: {
+    name:"Footwork — Single Leg", sub:"supine · side", conf:"med",
+    phases:["set","press","hold","return"],
+    detect:(a)=> a.lying && a.kneeMoving && !a.plank && !a.curlUp && a.legAngle<40 && a.sym<55,
+    checks:[
+      {id:"knee",label:"Working knee bend", fam:"control", read:a=>a.kneeAngle, kind:"range", min:70, max:178, cue:"Full press on the working leg, bend to ninety.", good:"Lovely — clean full range on the working leg.", rx:"Four-count out, four-count home for five reps."},
+      {id:"spine",label:"Pelvis level", fam:"stillness", read:a=>a.pelvisTilt, target:0, ok:6, bad:16, cue:"Keep the pelvis level — ease away from the working leg.", good:"Yes — the pelvis stays level even on one leg.", rx:"Drop a spring and hold level for five reps."},
+      {id:"still",label:"Pelvis still", fam:"stillness", read:a=>a.pelvisMove, target:0, ok:4, bad:14, cue:"Move the carriage, not the hips.", good:"Yes — the pelvis stays quiet while the carriage moves.", rx:"Half the tempo until the hips stop rocking."},
+    ],
+  },
+  footworkwalking: {
+    name:"Footwork — Walking", sub:"supine · side", conf:"med",
+    phases:["set","left","right","flow"],
+    detect:(a)=> a.lying && a.kneeMoving && !a.plank && !a.curlUp && a.legAngle<40 && a.sym<75 && a.sym>=55,
+    checks:[
+      {id:"tempo",label:"Even tempo", fam:"symmetry", read:a=>a.sym, kind:"min", min:40, cue:"Even rhythm, alternating heels smoothly.", good:"That's it — an even, steady alternation.", rx:"Count the beat aloud — one-and, two-and."},
+      {id:"track",label:"Knees track", fam:"symmetry", read:a=>a.kneeValgus, target:0, ok:6, bad:16, cue:"Knees track over the toes.", good:"Beautiful — knees track true over the toes.", rx:"Slow down, watch each knee track."},
+      {id:"level",label:"Pelvis level", fam:"stillness", read:a=>a.pelvisTilt, target:0, ok:8, bad:22, cue:"Let's keep the pelvis level as the heels alternate, no rush.", good:"Just like that — the pelvis stays level throughout.", rx:"Slow the alternation until the pelvis quiets."},
     ],
   },
   footwork: {
@@ -349,20 +401,20 @@ const MOVES = {
     phases:["set","press","hold","return"],
     detect:(a)=> a.lying && a.kneeMoving && !a.plank && !a.curlUp && a.legAngle<40,
     checks:[
-      {id:"knee", label:"Knee bend", fam:"control", read:a=>a.kneeAngle, kind:"range", min:70, max:178, cue:"Knees to ninety, then press long.", good:"The knees travel the full range, bend to long.", rx:"Five slow presses, a full ninety at the bar each time."},
-      {id:"spine",label:"Neutral spine", fam:"stillness", read:a=>a.pelvisTilt, target:0, ok:6, bad:16, cue:"A small space under the low back — stay neutral.", good:"The spine stays neutral as the legs work.", rx:"Drop one spring and hold neutral for five reps."},
-      {id:"track",label:"Knees track", fam:"symmetry", read:a=>a.kneeValgus, target:0, ok:5, bad:15, cue:"Track the knees over the second toe.", good:"Knees track true over the toes.", rx:"Five presses with a soft ball between the heels."},
-      {id:"still",label:"Pelvis still", fam:"stillness", read:a=>a.pelvisMove, target:0, ok:4, bad:14, cue:"Move the carriage, not the pelvis.", good:"The pelvis stays quiet while the carriage moves.", rx:"Half the tempo: a four-count out, a four-count home."},
+      {id:"knee", label:"Knee bend", fam:"control", read:a=>a.kneeAngle, kind:"range", min:70, max:178, cue:"Knees to ninety, then press long, no rush.", good:"Lovely — the knees travel the full range, bend to long.", rx:"Try five slow presses, a full ninety at the bar each time."},
+      {id:"spine",label:"Neutral spine", fam:"stillness", read:a=>a.pelvisTilt, target:0, ok:6, bad:16, cue:"A small space under the low back — stay neutral.", good:"That's it — the spine stays neutral as the legs work.", rx:"Drop one spring and hold neutral for five reps."},
+      {id:"track",label:"Knees track", fam:"symmetry", read:a=>a.kneeValgus, target:0, ok:5, bad:15, cue:"Track the knees over the second toe, no rush.", good:"Beautiful — knees track true over the toes.", rx:"Try five presses with a soft ball between the heels."},
+      {id:"still",label:"Pelvis still", fam:"stillness", read:a=>a.pelvisMove, target:0, ok:4, bad:14, cue:"Move the carriage, not the pelvis.", good:"Yes — the pelvis stays quiet while the carriage moves.", rx:"Half the tempo: a four-count out, a four-count home."},
     ],
   },
   rowing: {
     name:"Rowing", sub:"seated · side", conf:"approx",
     phases:["reach","pull","circle","return"],
-    detect:(a)=> a.seated && a.torsoLean<35 && a.armPump>=2 && a.legAngle<30,
+    detect:(a)=> a.seated && !a.kneeMoving && a.sym>=65 && a.torsoLean<35 && a.armPump>=2 && a.legAngle<30 && a.armRaise<35,
     checks:[
-      {id:"spine",label:"Spine tall", fam:"control", read:a=>a.torsoLean, target:0, ok:12, bad:35, cue:"Grow tall through the spine on the reach.", good:"A tall, lifted spine throughout.", rx:"Three reaches pausing at full length before the pull."},
-      {id:"arms",label:"Arm range", fam:"control", read:a=>a.armRaise, kind:"min", min:30, cue:"Reach the arms their full range, from the back.", good:"The arms move their full range from the back.", rx:"Five reaches with lighter straps, feeling the back work."},
-      {id:"shoulders",label:"Shoulders down", fam:"stillness", read:a=>a.shoulderWrist, target:0, ok:20, bad:60, cue:"Draw the shoulders down, not up to the ears.", good:"The shoulders stay quiet and down.", rx:"Pause at the top of each pull, slide the blades down."},
+      {id:"spine",label:"Spine tall", fam:"control", read:a=>a.torsoLean, target:0, ok:12, bad:35, cue:"Grow tall through the spine on the reach, with me.", good:"That's it — a tall, lifted spine throughout.", rx:"Try three reaches pausing at full length before the pull."},
+      {id:"arms",label:"Arm range", fam:"control", read:a=>a.armRaise, kind:"min", min:30, cue:"Reach the arms their full range, from the back, nice and steady.", good:"Just like that — the arms move their full range from the back.", rx:"Try five reaches with lighter straps, feeling the back work."},
+      {id:"shoulders",label:"Shoulders down", fam:"stillness", read:a=>a.shoulderWrist, target:0, ok:20, bad:60, cue:"Draw the shoulders down, not up to the ears.", good:"Yes — the shoulders stay quiet and down.", rx:"Pause at the top of each pull, slide the blades down."},
     ],
   },
 
@@ -372,9 +424,9 @@ const MOVES = {
     phases:["set","extend","hold","lower"],
     detect:(a)=> a.prone && a.spineExt>18 && a.legAngle<25,
     checks:[
-      {id:"ext",label:"Spine extension", fam:"control", read:a=>a.spineExt, kind:"range", min:18, max:38, cue:"Lift the chest into a long back extension.", good:"A long, even extension through the whole spine.", rx:"Three lifts only to where it stays pain-free, then hold."},
-      {id:"neck",label:"Neck in line", fam:"control", read:a=>a.shoulderWrist, target:0, ok:22, bad:55, cue:"Keep the neck long — gaze down, not up.", good:"The neck stays long, in line with the spine.", rx:"Fix the gaze a metre ahead on the floor as you lift."},
-      {id:"legs",label:"Legs lengthened", fam:"control", read:a=>a.kneeAngle, target:175, ok:14, bad:40, cue:"Legs together and long, pubic bone pressing down.", good:"Legs stay long and joined, anchored down.", rx:"Squeeze a block between the ankles for five lifts."},
+      {id:"ext",label:"Spine extension", fam:"control", read:a=>a.spineExt, kind:"range", min:18, max:38, cue:"Lift the chest into a long back extension, lovely.", good:"Just like that — a long, even extension through the whole spine.", rx:"Try three lifts only to where it stays pain-free, then hold."},
+      {id:"neck",label:"Neck in line", fam:"control", read:a=>a.shoulderWrist, target:0, ok:22, bad:55, cue:"Let's keep the neck long — gaze down, not up.", good:"That's it — the neck stays long, in line with the spine.", rx:"Fix the gaze a metre ahead on the floor as you lift."},
+      {id:"legs",label:"Legs lengthened", fam:"control", read:a=>a.kneeAngle, target:175, ok:14, bad:40, cue:"Legs together and long, pubic bone pressing down.", good:"Yes — legs stay long and joined, anchored down.", rx:"Squeeze a block between the ankles for five lifts."},
     ],
   },
   pullingstraps: {
@@ -382,10 +434,10 @@ const MOVES = {
     phases:["hang","pull","lift","return"],
     detect:(a)=> a.prone && a.spineExt<=18 && a.armPump>=1,
     checks:[
-      {id:"blades",label:"Shoulder blades", fam:"control", read:a=>a.armRaise, kind:"min", min:25, cue:"Draw the shoulder blades onto the back as the arms rise.", good:"The blades draw down the back as you pull.", rx:"Three slow pulls feeling the blades slide first."},
-      {id:"chest",label:"Chest lifts", fam:"control", read:a=>a.spineExt, target:20, ok:14, bad:38, cue:"Lift the chest into extension as you pull.", good:"The chest lifts cleanly into the pull.", rx:"Pause at the top of each pull, chest open, for a breath."},
-      {id:"neck",label:"Neck long", fam:"control", read:a=>a.shoulderWrist, target:0, ok:22, bad:55, cue:"Eyes to the base of the wall, neck long.", good:"The neck stays long throughout.", rx:"Set the gaze low and keep it there through the set."},
-      {id:"legs",label:"Legs together", fam:"symmetry", read:a=>a.kneeAngle, target:175, ok:16, bad:42, cue:"Legs together and lengthened throughout.", good:"Legs stay long and joined.", rx:"A block between the ankles for the whole set."},
+      {id:"blades",label:"Shoulder blades", fam:"control", read:a=>a.armRaise, kind:"min", min:25, cue:"Draw the shoulder blades onto the back as the arms rise, lovely.", good:"That's it — the blades draw down the back as you pull.", rx:"Try three slow pulls feeling the blades slide first."},
+      {id:"chest",label:"Chest lifts", fam:"control", read:a=>a.spineExt, target:20, ok:14, bad:38, cue:"Lift the chest into extension as you pull.", good:"Beautiful — the chest lifts cleanly into the pull.", rx:"Pause at the top of each pull, chest open, for a breath."},
+      {id:"neck",label:"Neck long", fam:"control", read:a=>a.shoulderWrist, target:0, ok:22, bad:55, cue:"Eyes to the base of the wall, neck long.", good:"Lovely — the neck stays long throughout.", rx:"Set the gaze low and keep it there through the set."},
+      {id:"legs",label:"Legs together", fam:"symmetry", read:a=>a.kneeAngle, target:175, ok:16, bad:42, cue:"Legs together and lengthened throughout.", good:"Lovely — legs stay long and joined.", rx:"Try a block between the ankles for the whole set."},
     ],
   },
   backstroke: {
@@ -393,30 +445,30 @@ const MOVES = {
     phases:["curl","reach","circle","return"],
     detect:(a)=> a.lying && a.curlUp && a.armPump>=2 && a.legAngle>30 && a.legAngle<80 && !a.inverted,
     checks:[
-      {id:"curl",label:"Curl held", fam:"control", read:a=>a.curlHeight, kind:"min", min:0.08, cue:"Hold the upper-body curl throughout.", good:"The curl holds steady through the circle.", rx:"Three held curls before adding the arms and legs."},
-      {id:"reach",label:"Arm/leg reach", fam:"control", read:a=>a.legAngle, target:55, ok:18, bad:40, cue:"Reach the arms and legs to the high diagonal.", good:"A long reach to the high diagonal.", rx:"Reach to half range at first, then lengthen."},
-      {id:"core",label:"Core control", fam:"stillness", read:a=>a.pelvisTilt, target:0, ok:8, bad:22, cue:"Keep the ribs knit and the low back supported.", good:"The centre stays controlled and quiet.", rx:"Smaller circles until the ribs stay down."},
+      {id:"curl",label:"Curl held", fam:"control", read:a=>a.curlHeight, kind:"min", min:0.08, cue:"Hold the upper-body curl throughout, nice and steady.", good:"Yes — the curl holds steady through the circle.", rx:"Try three held curls before adding the arms and legs."},
+      {id:"reach",label:"Arm/leg reach", fam:"control", read:a=>a.legAngle, target:55, ok:18, bad:40, cue:"Reach the arms and legs to the high diagonal, with me.", good:"Just like that — a long reach to the high diagonal.", rx:"Reach to half range at first, then lengthen."},
+      {id:"core",label:"Core control", fam:"stillness", read:a=>a.pelvisTilt, target:0, ok:8, bad:22, cue:"Let's keep the ribs knit and the low back supported, breathing with it.", good:"Lovely — the centre stays controlled and quiet.", rx:"Smaller, slower — circles until the ribs stay down."},
     ],
   },
   teaser: {
     name:"Teaser", sub:"long box · side", conf:"high",
     phases:["lift","balance","hold","lower"],
-    detect:(a)=> a.seated && a.legAngle>25 && a.legAngle<70 && a.trunkThigh<120 && !a.kneeMoving,
+    detect:(a)=> a.seated && a.legAngle>25 && a.legAngle<70 && a.trunkThigh<120 && !a.kneeMoving && a.armRaise<35,
     checks:[
-      {id:"legs", label:"Legs 45°", fam:"control", read:a=>a.legAngle, target:45, ok:10, bad:28, cue:"Float the legs to a clean forty-five.", good:"The legs float at a clean forty-five.", rx:"Three teasers with bent knees, then lengthen."},
-      {id:"vee",  label:"Trunk–thigh V", fam:"control", read:a=>a.trunkThigh, kind:"range", min:72, max:92, cue:"Lean back until trunk and thighs make a tight V.", good:"A clean V, trunk and thighs balanced.", rx:"Hold the V for three breaths, three times."},
-      {id:"straight",label:"Legs straight", fam:"control", read:a=>a.kneeAngle, target:178, ok:12, bad:35, cue:"Lengthen the legs fully — reach through the toes.", good:"Legs reach long through the toes.", rx:"Point and flex five times in the V before lengthening."},
-      {id:"balance",label:"Balanced", fam:"stillness", read:a=>a.swayV, target:0, ok:6, bad:18, cue:"Balance on the sit bones — stop the rocking.", good:"Balanced and quiet on the sit bones.", rx:"Three slow rolls to balance, holding each for three breaths."},
+      {id:"legs", label:"Legs 45°", fam:"control", read:a=>a.legAngle, target:45, ok:10, bad:28, cue:"Float the legs to a clean forty-five, breathing with it.", good:"Lovely — the legs float at a clean forty-five.", rx:"Try three teasers with bent knees, then lengthen."},
+      {id:"vee",  label:"Trunk–thigh V", fam:"control", read:a=>a.trunkThigh, kind:"range", min:72, max:92, cue:"Lean back until trunk and thighs make a tight V.", good:"Just like that — a clean V, trunk and thighs balanced.", rx:"Hold the V for three breaths, three times."},
+      {id:"straight",label:"Legs straight", fam:"control", read:a=>a.kneeAngle, target:178, ok:12, bad:35, cue:"Lengthen the legs fully — reach through the toes.", good:"Yes — legs reach long through the toes.", rx:"Point and flex five times in the V before lengthening."},
+      {id:"balance",label:"Balanced", fam:"stillness", read:a=>a.swayV, target:0, ok:6, bad:18, cue:"Balance on the sit bones — stop the rocking, lovely.", good:"That's it — balanced and quiet on the sit bones.", rx:"Try three slow rolls to balance, holding each for three breaths."},
     ],
   },
   horseback: {
     name:"Horseback", sub:"long box · side", conf:"approx",
     phases:["set","press","hold","return"],
-    detect:(a)=> a.seated && a.torsoLean<30 && a.kneeAngle<140 && a.legAngle<30 && a.armRaise>10,
+    detect:(a)=> a.seated && a.torsoLean<30 && a.kneeAngle<140 && a.legAngle<30 && a.armRaise>10 && a.armRaise<35 && a.sym>=70,
     checks:[
-      {id:"seat",label:"Light seat", fam:"stillness", read:a=>a.pelvisMove, target:0, ok:8, bad:22, cue:"Stay lifted off the box, squeezing the inner thighs.", good:"A light, lifted seat throughout.", rx:"Hold the lift for three breaths before you move the arms."},
-      {id:"spine",label:"Spine lifted", fam:"control", read:a=>a.torsoLean, target:0, ok:14, bad:35, cue:"Keep the spine tall and lifted.", good:"The spine stays tall and lifted.", rx:"Grow a little taller on each exhale."},
-      {id:"arms",label:"Arms steady", fam:"control", read:a=>a.armRaise, target:30, ok:18, bad:45, cue:"Hold the arms steady at height.", good:"The arms stay steady and level.", rx:"Hold the arm position for five breaths, no drift."},
+      {id:"seat",label:"Light seat", fam:"stillness", read:a=>a.pelvisMove, target:0, ok:8, bad:22, cue:"Stay lifted off the box, squeezing the inner thighs, with me.", good:"Beautiful — a light, lifted seat throughout.", rx:"Hold the lift for three breaths before you move the arms."},
+      {id:"spine",label:"Spine lifted", fam:"control", read:a=>a.torsoLean, target:0, ok:14, bad:35, cue:"Let's keep the spine tall and lifted.", good:"Lovely — the spine stays tall and lifted.", rx:"Grow a little taller on each exhale."},
+      {id:"arms",label:"Arms steady", fam:"control", read:a=>a.armRaise, target:30, ok:18, bad:45, cue:"Hold the arms steady at height.", good:"Yes — the arms stay steady and level.", rx:"Hold the arm position for five breaths, no drift."},
     ],
   },
 
@@ -426,10 +478,10 @@ const MOVES = {
     phases:["plank","press","return","hold"],
     detect:(a)=> a.plank && a.hipPike<22,
     checks:[
-      {id:"line", label:"Straight line", fam:"stillness", read:a=>a.plankBend, target:0, ok:6, bad:20, cue:"One line, head to heels — no sag, no pike.", good:"One long line, head to heels.", rx:"Three twenty-second planks on the frame before the carriage."},
-      {id:"shoulder",label:"Shoulder o/ wrist", fam:"control", read:a=>a.shoulderWrist, target:0, ok:14, bad:45, cue:"Stack the shoulders over the wrists.", good:"Shoulders stack over the wrists.", rx:"Five presses moving only an inch, shoulders stacked."},
-      {id:"hip", label:"Hips level", fam:"stillness", read:a=>a.hipPike, target:0, ok:8, bad:26, cue:"Hips level — don't pike up or drop.", good:"The hips stay level.", rx:"Drop to one red and hold level for five presses."},
-      {id:"elbow",label:"Elbows long", fam:"control", read:a=>a.elbowAngle, target:178, ok:12, bad:35, cue:"Long arms — lift out of the shoulders.", good:"Elbows long, lifted out of the shoulders.", rx:"Five shoulder push-ups on the frame first."},
+      {id:"line", label:"Straight line", fam:"stillness", read:a=>a.plankBend, target:0, ok:6, bad:20, cue:"One line, head to heels — no sag, no pike.", good:"Beautiful — one long line, head to heels.", rx:"Try three twenty-second planks on the frame before the carriage."},
+      {id:"shoulder",label:"Shoulder o/ wrist", fam:"control", read:a=>a.shoulderWrist, target:0, ok:14, bad:45, cue:"Stack the shoulders over the wrists.", good:"Yes — shoulders stack over the wrists.", rx:"Try five presses moving only an inch, shoulders stacked."},
+      {id:"hip", label:"Hips level", fam:"stillness", read:a=>a.hipPike, target:0, ok:8, bad:26, cue:"Hips level — stay level, with me.", good:"That's it — the hips stay level.", rx:"Drop to one red and hold level for five presses."},
+      {id:"elbow",label:"Elbows long", fam:"control", read:a=>a.elbowAngle, target:178, ok:12, bad:35, cue:"Long arms — lift out of the shoulders.", good:"Beautiful — elbows long, lifted out of the shoulders.", rx:"Try five shoulder push-ups on the frame first."},
     ],
   },
   elephant: {
@@ -437,30 +489,100 @@ const MOVES = {
     phases:["set","press","return","hold"],
     detect:(a)=> a.plank && a.hipPike>=22,
     checks:[
-      {id:"pike",label:"Hips high", fam:"control", read:a=>a.hipPike, kind:"range", min:48, max:68, cue:"Lift the hips high into a deep pike.", good:"The hips lift high into a clean pike.", rx:"Three lifts holding the top of the pike for a breath."},
-      {id:"vee",label:"Trunk–thigh ~80°", fam:"control", read:a=>a.trunkThigh, target:80, ok:16, bad:40, cue:"Fold deep — thighs toward the torso.", good:"A deep fold, thighs drawing in.", rx:"Fold a little deeper each rep, keeping the back flat."},
-      {id:"heels",label:"Heels down", fam:"control", read:a=>a.kneeAngle, target:178, ok:14, bad:40, cue:"Press the heels down, legs long.", good:"Heels press down, legs stay long.", rx:"Five presses reaching the heels under the bar."},
-      {id:"core",label:"Press from core", fam:"stillness", read:a=>a.pelvisMove, target:0, ok:8, bad:24, cue:"Drive the carriage from the core, not the legs.", good:"The carriage moves from a quiet, strong core.", rx:"Smaller presses, feeling the abdominals start each one."},
+      {id:"pike",label:"Hips high", fam:"control", read:a=>a.hipPike, kind:"range", min:48, max:68, cue:"Lift the hips high into a deep pike.", good:"Beautiful — the hips lift high into a clean pike.", rx:"Try three lifts holding the top of the pike for a breath."},
+      {id:"vee",label:"Trunk–thigh ~80°", fam:"control", read:a=>a.trunkThigh, target:80, ok:16, bad:40, cue:"Fold deep — thighs toward the torso, no rush.", good:"That's it — a deep fold, thighs drawing in.", rx:"Fold a little deeper each rep, keeping the back flat."},
+      {id:"heels",label:"Heels down", fam:"control", read:a=>a.kneeAngle, target:178, ok:14, bad:40, cue:"Press the heels down, legs long.", good:"Just like that — heels press down, legs stay long.", rx:"Try five presses reaching the heels under the bar."},
+      {id:"core",label:"Press from core", fam:"stillness", read:a=>a.pelvisMove, target:0, ok:8, bad:24, cue:"Drive the carriage from the core, not the legs.", good:"Lovely — the carriage moves from a quiet, strong core.", rx:"Smaller, slower — presses, feeling the abdominals start each one."},
+    ],
+  },
+  stomachmassage4: {
+    name:"Stomach Massage — Twist", sub:"seated · side (approx)", conf:"approx",
+    phases:["set","twist","press","return"],
+    detect:(a)=> a.seated && a.kneeMoving && a.torsoLean>15 && a.legAngle<30 && a.sym<50,
+    checks:[
+      {id:"twist",label:"Deep twist", fam:"control", read:a=>a.sym, kind:"min", min:25, cue:"Twist deeper — hand to the opposite knee.", good:"Yes — a deep, clean twist from the waist.", rx:"Hold the twist for a breath before each press."},
+      {id:"knee",label:"Knee range", fam:"control", read:a=>a.kneeAngle, kind:"range", min:85, max:175, cue:"Press to nearly straight, bend back to ninety.", good:"Lovely — the legs travel the full range.", rx:"Try five slow presses, a full bend each time."},
+      {id:"anchor",label:"Hips anchored", fam:"stillness", read:a=>a.pelvisMove, target:0, ok:10, bad:26, cue:"Keep both sit bones grounded as you twist.", good:"Just like that — the hips stay anchored; the twist is spinal.", rx:"Press the sit bones down before each twist."},
+    ],
+  },
+  stomachmassage3: {
+    name:"Stomach Massage — Reach with Twist", sub:"seated · side (approx)", conf:"approx",
+    phases:["set","reach","twist","return"],
+    detect:(a)=> a.seated && a.kneeMoving && a.torsoLean>15 && a.legAngle<30 && a.armRaise>15 && a.sym<65 && a.sym>=50,
+    checks:[
+      {id:"twist",label:"Twist from the waist", fam:"control", read:a=>a.sym, kind:"min", min:45, cue:"Twist from the waist as you press — not the shoulders.", good:"That's it — a controlled spiral from the waist.", rx:"Smaller, slower — twists until the hips stay anchored."},
+      {id:"knee",label:"Knee range", fam:"control", read:a=>a.kneeAngle, kind:"range", min:85, max:175, cue:"Press to nearly straight, bend back to ninety.", good:"Lovely — the legs travel the full range.", rx:"Try five slow presses, a full bend each time."},
+      {id:"anchor",label:"Hips anchored", fam:"stillness", read:a=>a.pelvisMove, target:0, ok:10, bad:26, cue:"Keep both sit bones grounded, with me.", good:"Just like that — the hips stay anchored throughout.", rx:"Press the sit bones down before each twist."},
+    ],
+  },
+  stomachmassage2: {
+    name:"Stomach Massage — Reach", sub:"seated · side", conf:"approx",
+    phases:["set","reach","press","return"],
+    detect:(a)=> a.seated && a.kneeMoving && a.torsoLean>15 && a.legAngle<30 && a.armRaise>15 && a.sym>=65,
+    checks:[
+      {id:"reach",label:"Arms reach forward", fam:"control", read:a=>a.armRaise, kind:"min", min:15, cue:"Reach the arms long forward at shoulder height.", good:"Yes — the arms stay long and lifted forward.", rx:"Hold the reach for three breaths, then press."},
+      {id:"knee",label:"Knee range", fam:"control", read:a=>a.kneeAngle, kind:"range", min:85, max:175, cue:"Press to nearly straight, bend back to ninety.", good:"Lovely — the legs travel the full range.", rx:"Try five slow presses, a full bend each time."},
+      {id:"lift",label:"Lifted off seat", fam:"stillness", read:a=>a.pelvisMove, target:0, ok:10, bad:26, cue:"Stay lifted out of the hips, heels up.", good:"That's it — lifted out of the hips throughout.", rx:"Hold the lift for three breaths before you move."},
     ],
   },
   stomachmassage: {
-    name:"Stomach Massage", sub:"seated · side", conf:"approx",
+    name:"Stomach Massage — Round", sub:"seated · side", conf:"approx",
     phases:["round","press","hold","return"],
     detect:(a)=> a.seated && a.kneeMoving && a.torsoLean>15 && a.legAngle<30,
     checks:[
-      {id:"curve",label:"Round C-curve", fam:"control", read:a=>a.torsoLean, target:35, ok:16, bad:40, cue:"Round the low back into a deep C-curve.", good:"A deep, even C-curve.", rx:"Hold the C-curve for three breaths before pressing."},
-      {id:"knee",label:"Knee range", fam:"control", read:a=>a.kneeAngle, kind:"range", min:85, max:175, cue:"Press to nearly straight, bend back to ninety.", good:"The legs travel the full range.", rx:"Five slow presses, a full bend each time."},
-      {id:"lift",label:"Lifted off seat", fam:"stillness", read:a=>a.pelvisMove, target:0, ok:10, bad:26, cue:"Stay lifted out of the hips, heels up.", good:"Lifted out of the hips throughout.", rx:"Hold the lift for three breaths before you move."},
+      {id:"curve",label:"Round C-curve", fam:"control", read:a=>a.torsoLean, target:35, ok:16, bad:40, cue:"Round the low back into a deep C-curve.", good:"Yes — a deep, even C-curve.", rx:"Hold the C-curve for three breaths before pressing."},
+      {id:"knee",label:"Knee range", fam:"control", read:a=>a.kneeAngle, kind:"range", min:85, max:175, cue:"Press to nearly straight, bend back to ninety.", good:"Lovely — the legs travel the full range.", rx:"Try five slow presses, a full bend each time."},
+      {id:"lift",label:"Lifted off seat", fam:"stillness", read:a=>a.pelvisMove, target:0, ok:10, bad:26, cue:"Stay lifted out of the hips, heels up.", good:"That's it — lifted out of the hips throughout.", rx:"Hold the lift for three breaths before you move."},
+    ],
+  },
+  mermaid: {
+    name:"Mermaid", sub:"seated · side (approx — face camera for best read)", conf:"approx",
+    phases:["set","bend","return","hold"],
+    detect:(a)=> a.seated && !a.kneeMoving && a.armRaise>30 && a.sym<70 && a.legAngle<15 && a.kneeAngle<140,
+    checks:[
+      {id:"reach",label:"Arm reaches overhead", fam:"control", read:a=>a.armRaise, kind:"min", min:30, cue:"Reach the top arm high overhead, lengthen the side.", good:"Just like that — the top arm reaches long, side ribs opening.", rx:"Try three full reach-overs with a breath at the top of each."},
+      {id:"grounded",label:"Base grounded", fam:"stillness", read:a=>a.pelvisMove, target:0, ok:10, bad:28, cue:"Let's keep the sitting bone grounded as you bend.", good:"Beautiful — the base stays grounded as the body lengthens.", rx:"Press the sit bone down firmly before each bend."},
+      {id:"camera",label:"Face camera for a true read", fam:"control", read:a=>a.sym, kind:"min", min:30, cue:"Turn the phone to face you — side-bends don't read well side-on.", good:"Yes — the shape is readable from this angle.", rx:"Try again with the phone front-on for proper lateral scoring."},
+    ],
+  },
+  shortboxtwist: {
+    name:"Short Box — The Twist", sub:"seated · side (approx)", conf:"approx",
+    phases:["set","twist","return","other side"],
+    detect:(a)=> a.seated && !a.kneeMoving && a.legAngle<25 && a.sym<50 && a.armRaise<30,
+    checks:[
+      {id:"twist",label:"Spiral from the waist", fam:"control", read:a=>a.sym, kind:"min", min:25, cue:"Spiral from the waist — shoulders follow, hips stay anchored.", good:"Beautiful — a clean spiral from the waist.", rx:"Smaller, slower — spirals until the hips stay anchored."},
+      {id:"camera",label:"Face camera for a true read", fam:"control", read:a=>a.sym, kind:"min", min:30, cue:"Twists read poorly side-on — face the phone for a proper score.", good:"Yes — the shape is readable from this angle.", rx:"Try again with the phone front-on to see the rotation."},
+      {id:"anchor",label:"Hips anchored", fam:"stillness", read:a=>a.pelvisMove, target:0, ok:10, bad:28, cue:"Keep both sit bones grounded, with me.", good:"That's it — the hips stay anchored.", rx:"Press the sit bones down before each twist."},
+    ],
+  },
+  shortboxside: {
+    name:"Short Box — Side-to-Side", sub:"seated · side (approx)", conf:"approx",
+    phases:["set","left","right","return"],
+    detect:(a)=> a.seated && !a.kneeMoving && a.legAngle<25 && a.sym<65 && a.sym>=50 && a.armRaise<30,
+    checks:[
+      {id:"length",label:"Length first", fam:"control", read:a=>a.spineExt, kind:"min", min:3, cue:"Grow long through the crown before you side-bend.", good:"Lovely — the spine lengthens before it bends.", rx:"Grow tall for a full breath before each bend."},
+      {id:"camera",label:"Face camera for a true read", fam:"control", read:a=>a.sym, kind:"min", min:40, cue:"Lateral bends don't read side-on — face the phone for a better score.", good:"Yes — the shape is readable from this angle.", rx:"Try again with the phone front-on to see the side-bend."},
+      {id:"anchor",label:"Feet anchored", fam:"stillness", read:a=>a.pelvisMove, target:0, ok:8, bad:24, cue:"Let's keep the feet anchored.", good:"Just like that — the base stays anchored.", rx:"Press the feet down hard before each bend."},
+    ],
+  },
+  shortboxflatback: {
+    name:"Short Box — Flat Back", sub:"seated · side", conf:"med",
+    phases:["set","hinge","hold","return"],
+    detect:(a)=> a.seated && a.torsoLean>=15 && !a.kneeMoving && a.legAngle<25 && a.sym>=65 && a.spineExt>3,
+    checks:[
+      {id:"line",label:"One long line hinging back", fam:"control", read:a=>a.plankBend, target:0, ok:10, bad:28, cue:"One long line hinging back, head over hips.", good:"Beautiful — one long line hinging back cleanly.", rx:"Hinge only to where the line holds, then build."},
+      {id:"neutral",label:"Neutral spine", fam:"stillness", read:a=>a.spineExt, target:8, ok:10, bad:28, cue:"ease out of arching the low back — stay long.", good:"Beautiful — the spine stays neutral through the hinge.", rx:"Knit the ribs before you hinge back."},
+      {id:"anchor",label:"Feet anchored", fam:"stillness", read:a=>a.pelvisMove, target:0, ok:8, bad:24, cue:"Let's keep the feet anchored, pelvis stable.", good:"Just like that — the base stays anchored.", rx:"Press the feet down hard before each hinge."},
     ],
   },
   shortbox: {
-    name:"Short Box", sub:"seated · side", conf:"approx",
+    name:"Short Box — Round", sub:"seated · side", conf:"approx",
     phases:["set","move","hold","return"],
     detect:(a)=> a.seated && a.torsoLean>=20 && !a.kneeMoving && a.legAngle<25,
     checks:[
-      {id:"length",label:"Spine length", fam:"control", read:a=>a.spineExt, kind:"min", min:4, cue:"Lengthen before you round, hinge, or side-bend.", good:"The spine lengthens before it moves.", rx:"Grow tall for a full breath before each movement."},
-      {id:"anchor",label:"Feet anchored", fam:"stillness", read:a=>a.pelvisMove, target:0, ok:8, bad:24, cue:"Keep the feet anchored, pelvis stable.", good:"The base stays anchored and stable.", rx:"Press the feet down hard before you move the spine."},
-      {id:"control",label:"Controlled move", fam:"control", read:a=>a.swayV, target:0, ok:10, bad:28, cue:"Move with control through the spine.", good:"A controlled articulation through the spine.", rx:"Halve the range, then build it back with control."},
+      {id:"length",label:"Spine length", fam:"control", read:a=>a.spineExt, kind:"min", min:4, cue:"Lengthen before you round, hinge, or side-bend.", good:"That's it — the spine lengthens before it moves.", rx:"Grow tall for a full breath before each movement."},
+      {id:"anchor",label:"Feet anchored", fam:"stillness", read:a=>a.pelvisMove, target:0, ok:8, bad:24, cue:"Let's keep the feet anchored, pelvis stable.", good:"Just like that — the base stays anchored and stable.", rx:"Press the feet down hard before you move the spine."},
+      {id:"control",label:"Controlled move", fam:"control", read:a=>a.swayV, target:0, ok:10, bad:28, cue:"Move with control through the spine.", good:"Just like that — a controlled articulation through the spine.", rx:"Halve the range, then build it back with control."},
     ],
   },
   shortspine: {
@@ -468,9 +590,9 @@ const MOVES = {
     phases:["reach","lift","roll","return"],
     detect:(a)=> a.lying && a.inverted && a.legAngle>45 && a.legAngle<=55,
     checks:[
-      {id:"roll",label:"Articulate spine", fam:"control", read:a=>a.legAngle, target:60, ok:18, bad:40, cue:"Roll up and over, articulating the spine.", good:"A smooth articulation up and over.", rx:"Pause halfway up and down, feeling each vertebra."},
-      {id:"control",label:"Controlled", fam:"stillness", read:a=>a.pelvisMove, target:0, ok:8, bad:24, cue:"Roll down one vertebra at a time.", good:"The roll-down stays slow and articulate.", rx:"Four-count roll-down, no dropping."},
-      {id:"legs",label:"Legs long", fam:"control", read:a=>a.kneeAngle, target:170, ok:18, bad:45, cue:"Keep the legs long through the roll.", good:"Legs stay long through the roll.", rx:"Reach the heels to the ceiling throughout."},
+      {id:"roll",label:"Articulate spine", fam:"control", read:a=>a.legAngle, target:60, ok:18, bad:40, cue:"Roll up and over, articulating the spine, lovely.", good:"Lovely — a smooth articulation up and over.", rx:"Pause halfway up and down, feeling each vertebra."},
+      {id:"control",label:"Controlled", fam:"stillness", read:a=>a.pelvisMove, target:0, ok:8, bad:24, cue:"Roll down one vertebra at a time, lovely.", good:"Lovely — the roll-down stays slow and articulate.", rx:"Four-count roll-down, no dropping."},
+      {id:"legs",label:"Legs long", fam:"control", read:a=>a.kneeAngle, target:170, ok:18, bad:45, cue:"Let's keep the legs long through the roll.", good:"Just like that — legs stay long through the roll.", rx:"Reach the heels to the ceiling throughout."},
     ],
   },
 
@@ -480,9 +602,19 @@ const MOVES = {
     phases:["down","press","arch","return"],
     detect:(a)=> a.lying && a.inverted && a.legAngle<=45 && a.kneeAngle<150,
     checks:[
-      {id:"artic",label:"Pelvis articulates", fam:"control", read:a=>a.pelvisMove, kind:"min", min:4, cue:"Roll the pelvis up and down through the spine.", good:"The pelvis articulates smoothly.", rx:"Smaller arcs, feeling each vertebra move."},
-      {id:"shoulders",label:"Shoulders grounded", fam:"stillness", read:a=>a.shoulderWrist, target:0, ok:20, bad:55, cue:"Keep the shoulders grounded and still.", good:"The shoulders stay grounded.", rx:"Press the upper arms down before each arc."},
-      {id:"smooth",label:"Smooth arc", fam:"control", read:a=>a.swayV, target:0, ok:12, bad:30, cue:"Move through one smooth arc, no jerks.", good:"One smooth, unbroken arc.", rx:"Halve the tempo and keep it even."},
+      {id:"artic",label:"Pelvis articulates", fam:"control", read:a=>a.pelvisMove, kind:"min", min:4, cue:"Roll the pelvis up and down through the spine, with me.", good:"Beautiful — the pelvis articulates smoothly.", rx:"Smaller, slower — arcs, feeling each vertebra move."},
+      {id:"shoulders",label:"Shoulders grounded", fam:"stillness", read:a=>a.shoulderWrist, target:0, ok:20, bad:55, cue:"Let's keep the shoulders grounded and still.", good:"That's it — the shoulders stay grounded.", rx:"Press the upper arms down before each arc."},
+      {id:"smooth",label:"Smooth arc", fam:"control", read:a=>a.swayV, target:0, ok:12, bad:30, cue:"Move through one smooth arc, no jerks, with me.", good:"Beautiful — one smooth, unbroken arc.", rx:"Halve the tempo and keep it even."},
+    ],
+  },
+  armcircles: {
+    name:"Arm Circles", sub:"kneeling · side", conf:"med",
+    phases:["set","lift","around","return"],
+    detect:(a)=> a.seated && a.kneeAngle<130 && a.torsoLean<20 && a.armRaise>40 && a.armPump>=1,
+    checks:[
+      {id:"upright",label:"Upright trunk", fam:"control", read:a=>a.torsoLean, target:0, ok:12, bad:30, cue:"Let's keep the trunk tall over the knees.", good:"Just like that — the trunk stays tall and lifted.", rx:"Grow a little taller on each inhale before you circle."},
+      {id:"arms",label:"Arms reach high", fam:"control", read:a=>a.armRaise, kind:"min", min:40, cue:"Reach the arms high overhead, from the back.", good:"Beautiful — the arms lift overhead with the shoulder blades drawing down.", rx:"Pause at the top of each circle for a breath."},
+      {id:"shoulders",label:"Shoulders down", fam:"stillness", read:a=>a.shoulderWrist, target:0, ok:20, bad:55, cue:"Let's keep the shoulders down away from the ears, with me.", good:"Beautiful — shoulders stay quiet as the arms travel.", rx:"Slide the blades down before each lift."},
     ],
   },
   chestexpansion: {
@@ -490,9 +622,9 @@ const MOVES = {
     phases:["set","pull","hold","return"],
     detect:(a)=> a.seated && a.torsoLean<18 && a.kneeAngle<130 && a.armPump>=1,
     checks:[
-      {id:"upright",label:"Upright trunk", fam:"control", read:a=>a.torsoLean, target:0, ok:12, bad:30, cue:"Keep the trunk upright, hips over knees.", good:"The trunk stays tall, hips stacked.", rx:"Set tall over the knees before each pull."},
-      {id:"pull",label:"Arms pull back", fam:"control", read:a=>a.armRaise, kind:"min", min:15, cue:"Draw the arms straight back, opening the chest.", good:"The arms draw cleanly back from the back.", rx:"Pause with arms back, chest open, for a breath."},
-      {id:"neck",label:"Neck long", fam:"stillness", read:a=>a.shoulderWrist, target:0, ok:20, bad:50, cue:"Keep the neck long as the chest opens.", good:"The neck stays long as the chest opens.", rx:"Lengthen the crown up before you pull."},
+      {id:"upright",label:"Upright trunk", fam:"control", read:a=>a.torsoLean, target:0, ok:12, bad:30, cue:"Let's keep the trunk upright, hips over knees, nice and steady.", good:"That's it — the trunk stays tall, hips stacked.", rx:"Set tall over the knees before each pull."},
+      {id:"pull",label:"Arms pull back", fam:"control", read:a=>a.armRaise, kind:"min", min:15, cue:"Draw the arms straight back, opening the chest, breathing with it.", good:"Lovely — the arms draw cleanly back from the back.", rx:"Pause with arms back, chest open, for a breath."},
+      {id:"neck",label:"Neck long", fam:"stillness", read:a=>a.shoulderWrist, target:0, ok:20, bad:50, cue:"Let's keep the neck long as the chest opens, breathing with it.", good:"Just like that — the neck stays long as the chest opens.", rx:"Lengthen the crown up before you pull."},
     ],
   },
   thighstretch: {
@@ -500,9 +632,9 @@ const MOVES = {
     phases:["set","hinge","hold","return"],
     detect:(a)=> a.seated && a.kneeAngle<120 && a.torsoLean>10 && a.armRaise<15,
     checks:[
-      {id:"line",label:"Knee-hip-shoulder line", fam:"control", read:a=>a.plankBend, target:0, ok:10, bad:28, cue:"Hinge back as one line, knees to head.", good:"One long line hinging back.", rx:"Hinge only to where the line holds, then build."},
-      {id:"neutral",label:"Neutral spine", fam:"stillness", read:a=>a.spineExt, target:0, ok:12, bad:30, cue:"Don't arch the low back — stay long.", good:"The spine stays neutral through the hinge.", rx:"Knit the ribs before you hinge back."},
-      {id:"control",label:"Controlled", fam:"control", read:a=>a.swayV, target:0, ok:10, bad:28, cue:"Control the hinge back and the return.", good:"A controlled hinge, controlled return.", rx:"Four counts back, four counts up."},
+      {id:"line",label:"Knee-hip-shoulder line", fam:"control", read:a=>a.plankBend, target:0, ok:10, bad:28, cue:"Hinge back as one line, knees to head, lovely.", good:"Lovely — one long line hinging back.", rx:"Hinge only to where the line holds, then build."},
+      {id:"neutral",label:"Neutral spine", fam:"stillness", read:a=>a.spineExt, target:0, ok:12, bad:30, cue:"ease out of arching the low back — stay long.", good:"Beautiful — the spine stays neutral through the hinge.", rx:"Knit the ribs before you hinge back."},
+      {id:"control",label:"Controlled", fam:"control", read:a=>a.swayV, target:0, ok:10, bad:28, cue:"Control the hinge back and the return, nice and steady.", good:"Lovely — a controlled hinge, controlled return.", rx:"Try four counts back, four counts up."},
     ],
   },
   snaketwist: {
@@ -510,9 +642,9 @@ const MOVES = {
     phases:["spiral","press","lift","return"],
     detect:(a)=> a.plank && a.sym<70,
     checks:[
-      {id:"spiral",label:"Spiral control", fam:"control", read:a=>a.sym, kind:"min", min:40, cue:"Spiral with control, no collapse.", good:"A controlled spiral, no collapse.", rx:"Smaller spirals until the shoulders stay stable."},
-      {id:"shoulders",label:"Shoulder stability", fam:"stillness", read:a=>a.shoulderWrist, target:0, ok:20, bad:55, cue:"Keep the supporting shoulder stable.", good:"The supporting shoulder stays strong.", rx:"Hold a side plank for three breaths each side first."},
-      {id:"core",label:"Core drives", fam:"control", read:a=>a.hipPike, target:0, ok:14, bad:40, cue:"Drive the movement from the core.", good:"The movement is core-driven.", rx:"Initiate each spiral from the waist, not the arm."},
+      {id:"spiral",label:"Spiral control", fam:"control", read:a=>a.sym, kind:"min", min:40, cue:"Spiral with control, no collapse, breathing with it.", good:"Beautiful — a controlled spiral, no collapse.", rx:"Smaller, slower — spirals until the shoulders stay stable."},
+      {id:"shoulders",label:"Shoulder stability", fam:"stillness", read:a=>a.shoulderWrist, target:0, ok:20, bad:55, cue:"Let's keep the supporting shoulder stable.", good:"Lovely — the supporting shoulder stays strong.", rx:"Hold a side plank for three breaths each side first."},
+      {id:"core",label:"Core drives", fam:"control", read:a=>a.hipPike, target:0, ok:14, bad:40, cue:"Drive the movement from the core.", good:"Yes — the movement is core-driven.", rx:"Initiate each spiral from the waist, not the arm."},
     ],
   },
   corkscrew: {
@@ -520,9 +652,9 @@ const MOVES = {
     phases:["lift","circle","over","return"],
     detect:(a)=> a.lying && a.inverted && a.sym<75 && a.legAngle>55,
     checks:[
-      {id:"legs",label:"Legs long", fam:"control", read:a=>a.kneeAngle, target:175, ok:16, bad:42, cue:"Keep the legs long and together through the circle.", good:"Legs stay long and joined.", rx:"A block between the ankles for five circles."},
-      {id:"even",label:"Even circle", fam:"symmetry", read:a=>a.sym, kind:"min", min:50, cue:"Circle evenly, left and right.", good:"The circle stays even both ways.", rx:"Smaller even circles before widening."},
-      {id:"control",label:"Controlled", fam:"stillness", read:a=>a.pelvisMove, target:0, ok:10, bad:28, cue:"Control the circle from the core, no swinging.", good:"A controlled circle from the core.", rx:"Halve the size, keep the pelvis anchored."},
+      {id:"legs",label:"Legs long", fam:"control", read:a=>a.kneeAngle, target:175, ok:16, bad:42, cue:"Let's keep the legs long and together through the circle.", good:"Lovely — legs stay long and joined.", rx:"Try a block between the ankles for five circles."},
+      {id:"even",label:"Even circle", fam:"symmetry", read:a=>a.sym, kind:"min", min:50, cue:"Circle evenly, left and right, nice and steady.", good:"Yes — the circle stays even both ways.", rx:"Smaller, slower — even circles before widening."},
+      {id:"control",label:"Controlled", fam:"stillness", read:a=>a.pelvisMove, target:0, ok:10, bad:28, cue:"Control the circle from the core, no swinging, nice and steady.", good:"Yes — a controlled circle from the core.", rx:"Halve the size, keep the pelvis anchored."},
     ],
   },
   controlbalance: {
@@ -530,9 +662,9 @@ const MOVES = {
     phases:["lift","split","switch","return"],
     detect:(a)=> a.lying && a.inverted && a.sym<70 && a.kneeAngle>150,
     checks:[
-      {id:"split",label:"Split reach", fam:"control", read:a=>a.legAngle, target:80, ok:18, bad:45, cue:"Reach one leg to the ceiling, one away.", good:"A long split reach.", rx:"Smaller splits, holding each end for a breath."},
-      {id:"straight",label:"Legs straight", fam:"control", read:a=>a.kneeAngle, target:178, ok:14, bad:38, cue:"Keep both legs straight.", good:"Both legs stay long.", rx:"Reach through both heels throughout."},
-      {id:"stable",label:"Stable base", fam:"stillness", read:a=>a.pelvisMove, target:0, ok:10, bad:28, cue:"Keep the base stable, no rolling.", good:"The base stays stable.", rx:"Press the shoulders down before switching legs."},
+      {id:"split",label:"Split reach", fam:"control", read:a=>a.legAngle, target:80, ok:18, bad:45, cue:"Reach one leg to the ceiling, one away.", good:"Beautiful — a long split reach.", rx:"Smaller, slower — splits, holding each end for a breath."},
+      {id:"straight",label:"Legs straight", fam:"control", read:a=>a.kneeAngle, target:178, ok:14, bad:38, cue:"Keep both legs straight, with me.", good:"Yes — both legs stay long.", rx:"Reach through both heels throughout."},
+      {id:"stable",label:"Stable base", fam:"stillness", read:a=>a.pelvisMove, target:0, ok:10, bad:28, cue:"Let's keep the base stable, no rolling.", good:"That's it — the base stays stable.", rx:"Press the shoulders down before switching legs."},
     ],
   },
 
@@ -542,10 +674,10 @@ const MOVES = {
     phases:["set","press","hold","return"],
     detect:(a)=> a.plank===false && a.seated && a.kneeAngle<110 && a.kneeMoving && a.torsoLean<40 && a.legAngle<25,
     checks:[
-      {id:"curve",label:"Spine shape", fam:"control", read:a=>a.spineExt, kind:"range", min:0, max:40, cue:"Hold your round or arched shape as you press.", good:"The spine shape holds as you press.", rx:"Set the shape and hold it for three presses."},
-      {id:"press",label:"Press from abs", fam:"control", read:a=>a.pelvisMove, kind:"min", min:4, cue:"Press the carriage with small controlled moves.", good:"Small, controlled presses from the centre.", rx:"Tiny presses, feeling the abdominals start each."},
-      {id:"shoulders",label:"Shoulders o/ wrists", fam:"stillness", read:a=>a.shoulderWrist, target:0, ok:18, bad:48, cue:"Keep the shoulders over the wrists.", good:"Shoulders stay stacked over the wrists.", rx:"Reset the stack before each press."},
-      {id:"steady",label:"No hip swing", fam:"stillness", read:a=>a.swayV, target:0, ok:10, bad:28, cue:"No swinging — keep the hips steady.", good:"The hips stay steady.", rx:"Smaller presses until the swing stops."},
+      {id:"curve",label:"Spine shape", fam:"control", read:a=>a.spineExt, kind:"range", min:0, max:40, cue:"Hold your round or arched shape as you press.", good:"Just like that — the spine shape holds as you press.", rx:"Set the shape and hold it for three presses."},
+      {id:"press",label:"Press from abs", fam:"control", read:a=>a.pelvisMove, kind:"min", min:4, cue:"Press the carriage with small controlled moves.", good:"Just like that — small, controlled presses from the centre.", rx:"Tiny presses, feeling the abdominals start each."},
+      {id:"shoulders",label:"Shoulders o/ wrists", fam:"stillness", read:a=>a.shoulderWrist, target:0, ok:18, bad:48, cue:"Let's keep the shoulders over the wrists, lovely.", good:"Yes — shoulders stay stacked over the wrists.", rx:"Reset the stack before each press."},
+      {id:"steady",label:"No hip swing", fam:"stillness", read:a=>a.swayV, target:0, ok:10, bad:28, cue:"No swinging — keep the hips steady.", good:"That's it — the hips stay steady.", rx:"Smaller, slower — presses until the swing stops."},
     ],
   },
   running: {
@@ -553,9 +685,9 @@ const MOVES = {
     phases:["lower","lift","switch","flow"],
     detect:(a)=> a.lying && a.kneeMoving && a.sym<78 && a.legAngle>15 && a.legAngle<45 && !a.curlUp,
     checks:[
-      {id:"level",label:"Pelvis level", fam:"stillness", read:a=>a.pelvisTilt, target:0, ok:8, bad:22, cue:"Keep the pelvis level as the heels alternate.", good:"The pelvis stays level throughout.", rx:"Slow the alternation until the pelvis quiets."},
-      {id:"tempo",label:"Even tempo", fam:"symmetry", read:a=>a.sym, kind:"min", min:40, cue:"Even rhythm, alternating the heels smoothly.", good:"An even, smooth rhythm.", rx:"Count the tempo aloud to keep it even."},
-      {id:"track",label:"Knees track", fam:"symmetry", read:a=>a.kneeValgus, target:0, ok:6, bad:16, cue:"Track the knees over the toes.", good:"Knees track true over the toes.", rx:"Slow down and watch each knee track."},
+      {id:"level",label:"Pelvis level", fam:"stillness", read:a=>a.pelvisTilt, target:0, ok:8, bad:22, cue:"Let's keep the pelvis level as the heels alternate, no rush.", good:"Just like that — the pelvis stays level throughout.", rx:"Slow the alternation until the pelvis quiets."},
+      {id:"tempo",label:"Even tempo", fam:"symmetry", read:a=>a.sym, kind:"min", min:40, cue:"Even rhythm, alternating the heels smoothly.", good:"Yes — an even, smooth rhythm.", rx:"Count the tempo aloud to keep it even."},
+      {id:"track",label:"Knees track", fam:"symmetry", read:a=>a.kneeValgus, target:0, ok:6, bad:16, cue:"Track the knees over the toes.", good:"Beautiful — knees track true over the toes.", rx:"Slow down and watch each knee track."},
     ],
   },
   pelviclift: {
@@ -563,9 +695,9 @@ const MOVES = {
     phases:["set","lift","press","roll"],
     detect:(a)=> a.lying && a.inverted===false && a.spineExt>8 && a.legAngle<30 && a.kneeAngle<140,
     checks:[
-      {id:"artic",label:"Spine articulates", fam:"control", read:a=>a.spineExt, kind:"min", min:8, cue:"Roll the hips up, articulating the spine.", good:"The spine articulates up, vertebra by vertebra.", rx:"Pause halfway up, feeling each vertebra."},
-      {id:"stable",label:"Stable pelvis", fam:"stillness", read:a=>a.pelvisMove, target:0, ok:8, bad:24, cue:"Press the carriage keeping the pelvis stable.", good:"The pelvis stays stable as you press.", rx:"Hold the lift still for three presses."},
-      {id:"shoulders",label:"Shoulders grounded", fam:"stillness", read:a=>a.shoulderWrist, target:0, ok:20, bad:55, cue:"Keep the shoulders grounded.", good:"The shoulders stay grounded.", rx:"Press the upper arms down before you lift."},
+      {id:"artic",label:"Spine articulates", fam:"control", read:a=>a.spineExt, kind:"min", min:8, cue:"Roll the hips up, articulating the spine, with me.", good:"That's it — the spine articulates up, vertebra by vertebra.", rx:"Pause halfway up, feeling each vertebra."},
+      {id:"stable",label:"Stable pelvis", fam:"stillness", read:a=>a.pelvisMove, target:0, ok:8, bad:24, cue:"Press the carriage keeping the pelvis stable, lovely.", good:"Beautiful — the pelvis stays stable as you press.", rx:"Hold the lift still for three presses."},
+      {id:"shoulders",label:"Shoulders grounded", fam:"stillness", read:a=>a.shoulderWrist, target:0, ok:20, bad:55, cue:"Let's keep the shoulders grounded.", good:"That's it — the shoulders stay grounded.", rx:"Press the upper arms down before you lift."},
     ],
   },
 
@@ -575,9 +707,9 @@ const MOVES = {
     phases:["set","lower","lift","hold"],
     detect:(a)=> a.lying && !a.curlUp && a.kneeMoving===false && a.legAngle>55 && a.kneeAngle>150,
     checks:[
-      {id:"vertical",label:"Legs lift high", fam:"control", read:a=>a.legAngle, target:85, ok:15, bad:40, cue:"Lift the legs toward vertical, lower with control.", good:"The legs lift high and lower with control.", rx:"Lower only to where the back stays flat."},
-      {id:"straight",label:"Legs straight", fam:"control", read:a=>a.kneeAngle, target:175, ok:12, bad:35, cue:"Keep the legs long and straight.", good:"Legs stay long and straight.", rx:"Reach through the heels throughout."},
-      {id:"neutral",label:"Spine neutral", fam:"stillness", read:a=>a.pelvisTilt, target:0, ok:8, bad:20, cue:"Keep the pelvis anchored, low back quiet.", good:"The pelvis stays anchored, back quiet.", rx:"Raise the legs higher so the back can stay down."},
+      {id:"vertical",label:"Legs lift high", fam:"control", read:a=>a.legAngle, target:85, ok:15, bad:40, cue:"Lift the legs toward vertical, lower with control.", good:"Yes — the legs lift high and lower with control.", rx:"Lower only to where the back stays flat."},
+      {id:"straight",label:"Legs straight", fam:"control", read:a=>a.kneeAngle, target:175, ok:12, bad:35, cue:"Let's keep the legs long and straight.", good:"Just like that — legs stay long and straight.", rx:"Reach through the heels throughout."},
+      {id:"neutral",label:"Spine neutral", fam:"stillness", read:a=>a.pelvisTilt, target:0, ok:8, bad:20, cue:"Let's keep the pelvis anchored, low back quiet.", good:"Beautiful — the pelvis stays anchored, back quiet.", rx:"Raise the legs higher so the back can stay down."},
     ],
   },
   bendstretch: {
@@ -585,9 +717,9 @@ const MOVES = {
     phases:["bend","stretch","hold","return"],
     detect:(a)=> a.lying && !a.curlUp && a.kneeMoving && a.legAngle>=15 && a.legAngle<55 && a.inverted===false,
     checks:[
-      {id:"knee",label:"Bend & press", fam:"control", read:a=>a.kneeAngle, kind:"range", min:85, max:172, cue:"Bend the knees to ninety, press to nearly straight.", good:"A full bend and a long press.", rx:"Five slow reps, a full ninety each time."},
-      {id:"legs",label:"Legs on diagonal", fam:"control", read:a=>a.legAngle, target:25, ok:14, bad:35, cue:"Keep the legs on a steady diagonal.", good:"The legs hold a steady diagonal.", rx:"Fix the knee height and keep it as you press."},
-      {id:"pelvis",label:"Pelvis still", fam:"stillness", read:a=>a.pelvisMove, target:0, ok:8, bad:22, cue:"Move from the hips, pelvis quiet.", good:"The pelvis stays quiet throughout.", rx:"Smaller range until the pelvis stays still."},
+      {id:"knee",label:"Bend & press", fam:"control", read:a=>a.kneeAngle, kind:"range", min:85, max:172, cue:"Bend the knees to ninety, press to nearly straight.", good:"Lovely — a full bend and a long press.", rx:"Try five slow reps, a full ninety each time."},
+      {id:"legs",label:"Legs on diagonal", fam:"control", read:a=>a.legAngle, target:25, ok:14, bad:35, cue:"Let's keep the legs on a steady diagonal.", good:"That's it — the legs hold a steady diagonal.", rx:"Fix the knee height and keep it as you press."},
+      {id:"pelvis",label:"Pelvis still", fam:"stillness", read:a=>a.pelvisMove, target:0, ok:8, bad:22, cue:"Move from the hips, pelvis quiet, no rush.", good:"Just like that — the pelvis stays quiet throughout.", rx:"Smaller, slower — range until the pelvis stays still."},
     ],
   },
   rollback: {
@@ -595,9 +727,9 @@ const MOVES = {
     phases:["sit","roll","hold","return"],
     detect:(a)=> a.seated && a.legAngle<15 && a.kneeAngle>150 && a.spineExt<0 && a.trunkThigh>110 && a.trunkThigh<160,
     checks:[
-      {id:"ccurve",label:"C-curve roll-back", fam:"control", read:a=>Math.abs(a.pelvisTilt), target:35, ok:15, bad:40, cue:"Roll back through a deep C-curve, pull from the back.", good:"A deep C-curve, driven from the back.", rx:"Roll back halfway, hold the C-curve, then return."},
-      {id:"legs",label:"Legs long", fam:"stillness", read:a=>a.kneeAngle, target:175, ok:12, bad:35, cue:"Keep the legs long and anchored.", good:"The legs stay long and anchored.", rx:"Press the feet down hard throughout."},
-      {id:"control",label:"Controlled", fam:"control", read:a=>a.swayV, target:0, ok:10, bad:28, cue:"Control the roll back and the return.", good:"A controlled roll and return.", rx:"Four counts back, four counts up."},
+      {id:"ccurve",label:"C-curve roll-back", fam:"control", read:a=>Math.abs(a.pelvisTilt), target:35, ok:15, bad:40, cue:"Roll back through a deep C-curve, pull from the back, breathing with it.", good:"Just like that — a deep C-curve, driven from the back.", rx:"Roll back halfway, hold the C-curve, then return."},
+      {id:"legs",label:"Legs long", fam:"stillness", read:a=>a.kneeAngle, target:175, ok:12, bad:35, cue:"Let's keep the legs long and anchored.", good:"Beautiful — the legs stay long and anchored.", rx:"Press the feet down hard throughout."},
+      {id:"control",label:"Controlled", fam:"control", read:a=>a.swayV, target:0, ok:10, bad:28, cue:"Control the roll back and the return.", good:"Lovely — a controlled roll and return.", rx:"Try four counts back, four counts up."},
     ],
   },
   downstretch: {
@@ -605,9 +737,9 @@ const MOVES = {
     phases:["set","press","lift","return"],
     detect:(a)=> a.plank && a.kneeAngle<120 && a.spineExt>12 && a.hipPike<20,
     checks:[
-      {id:"ext",label:"Chest lifts", fam:"control", read:a=>a.spineExt, target:25, ok:14, bad:38, cue:"Press the hips forward, lift the chest into extension.", good:"The chest lifts into a long extension.", rx:"Lift only to where it stays pain-free, then hold."},
-      {id:"shoulders",label:"Shoulders o/ hands", fam:"stillness", read:a=>a.shoulderWrist, target:0, ok:18, bad:48, cue:"Keep the shoulders stacked, chest open.", good:"Shoulders stay stacked, chest open.", rx:"Reset the stack before each press."},
-      {id:"hips",label:"Hips forward", fam:"control", read:a=>a.trunkThigh, target:155, ok:18, bad:45, cue:"Drive the hips forward, long through the front body.", good:"The hips drive forward, front body long.", rx:"Smaller presses, hips leading each one."},
+      {id:"ext",label:"Chest lifts", fam:"control", read:a=>a.spineExt, target:25, ok:14, bad:38, cue:"Press the hips forward, lift the chest into extension.", good:"Just like that — the chest lifts into a long extension.", rx:"Lift only to where it stays pain-free, then hold."},
+      {id:"shoulders",label:"Shoulders o/ hands", fam:"stillness", read:a=>a.shoulderWrist, target:0, ok:18, bad:48, cue:"Let's keep the shoulders stacked, chest open.", good:"Yes — shoulders stay stacked, chest open.", rx:"Reset the stack before each press."},
+      {id:"hips",label:"Hips forward", fam:"control", read:a=>a.trunkThigh, target:155, ok:18, bad:45, cue:"Drive the hips forward, long through the front body, nice and steady.", good:"That's it — the hips drive forward, front body long.", rx:"Smaller, slower — presses, hips leading each one."},
     ],
   },
   upstretch: {
@@ -615,9 +747,9 @@ const MOVES = {
     phases:["pike","press","return","hold"],
     detect:(a)=> a.plank && a.hipPike>=25 && a.hipPike<55 && a.spineExt>12,
     checks:[
-      {id:"pike",label:"Pike high", fam:"control", read:a=>a.hipPike, target:50, ok:18, bad:42, cue:"Lift into a rounded pike, then press to plank.", good:"A high rounded pike, controlled press.", rx:"Hold the top of the pike for a breath each rep."},
-      {id:"round",label:"Rounded back", fam:"control", read:a=>a.spineExt, target:25, ok:14, bad:38, cue:"Round the upper back at the top of the pike.", good:"The upper back rounds cleanly at the top.", rx:"Exaggerate the round at the top, then press."},
-      {id:"control",label:"Press to plank", fam:"stillness", read:a=>a.pelvisMove, target:0, ok:10, bad:26, cue:"Press out to a straight plank with control.", good:"A controlled press to a long plank.", rx:"Halve the tempo of the press-out."},
+      {id:"pike",label:"Pike high", fam:"control", read:a=>a.hipPike, target:50, ok:18, bad:42, cue:"Lift into a rounded pike, then press to plank.", good:"Lovely — a high rounded pike, controlled press.", rx:"Hold the top of the pike for a breath each rep."},
+      {id:"round",label:"Rounded back", fam:"control", read:a=>a.spineExt, target:25, ok:14, bad:38, cue:"Round the upper back at the top of the pike, nice and steady.", good:"That's it — the upper back rounds cleanly at the top.", rx:"Exaggerate the round at the top, then press."},
+      {id:"control",label:"Press to plank", fam:"stillness", read:a=>a.pelvisMove, target:0, ok:10, bad:26, cue:"Press out to a straight plank with control.", good:"Lovely — a controlled press to a long plank.", rx:"Halve the tempo of the press-out."},
     ],
   },
   catcow: {
@@ -625,8 +757,8 @@ const MOVES = {
     phases:["cat","cow","flow"],
     detect:(a)=> a.plank && a.kneeAngle<90 && a.legAngle<12 && a.trunkThigh<90,
     checks:[
-      {id:"flex",label:"Spine mobilizes", fam:"control", read:a=>a.spineExt, kind:"range", min:5, max:40, cue:"Round into Cat, arch into Cow — move the whole spine.", good:"A full wave through the whole spine.", rx:"Slow the flow, reaching the ends of each shape."},
-      {id:"stable",label:"Hips steady", fam:"stillness", read:a=>a.pelvisMove, target:0, ok:10, bad:28, cue:"Keep the hips over the knees, move from the spine.", good:"The hips stay steady over the knees.", rx:"Anchor the hips and move only the spine."},
+      {id:"flex",label:"Spine mobilizes", fam:"control", read:a=>a.spineExt, kind:"range", min:5, max:40, cue:"Round into Cat, arch into Cow — move the whole spine, breathing with it.", good:"Lovely — a full wave through the whole spine.", rx:"Slow the flow, reaching the ends of each shape."},
+      {id:"stable",label:"Hips steady", fam:"stillness", read:a=>a.pelvisMove, target:0, ok:10, bad:28, cue:"Let's keep the hips over the knees, move from the spine, lovely.", good:"Lovely — the hips stay steady over the knees.", rx:"Anchor the hips and move only the spine."},
     ],
   },
 
@@ -636,9 +768,9 @@ const MOVES = {
     phases:["pike","press","lift","return"],
     detect:(a)=> a.plank && a.hipPike>=68,
     checks:[
-      {id:"pike",label:"Deep pike", fam:"control", read:a=>a.hipPike, target:75, ok:16, bad:40, cue:"Lift the hips into the deepest pike — heels under the bar.", good:"The deepest pike, heels dropping under.", rx:"Three lifts holding the top for a breath."},
-      {id:"round",label:"Rounded back", fam:"control", read:a=>a.spineExt, target:45, ok:18, bad:45, cue:"Round through the upper back at the top.", good:"A deep round through the upper back.", rx:"Exaggerate the round before pressing out."},
-      {id:"legs",label:"Legs long", fam:"stillness", read:a=>a.kneeAngle, target:178, ok:12, bad:35, cue:"Keep the legs straight, press from the core.", good:"Legs stay long, core-driven.", rx:"Reach the heels down, legs straight, each rep."},
+      {id:"pike",label:"Deep pike", fam:"control", read:a=>a.hipPike, target:75, ok:16, bad:40, cue:"Lift the hips into the deepest pike — heels under the bar, no rush.", good:"Beautiful — the deepest pike, heels dropping under.", rx:"Try three lifts holding the top for a breath."},
+      {id:"round",label:"Rounded back", fam:"control", read:a=>a.spineExt, target:45, ok:18, bad:45, cue:"Round through the upper back at the top.", good:"That's it — a deep round through the upper back.", rx:"Exaggerate the round before pressing out."},
+      {id:"legs",label:"Legs long", fam:"stillness", read:a=>a.kneeAngle, target:178, ok:12, bad:35, cue:"Let's keep the legs straight, press from the core.", good:"Lovely — legs stay long, core-driven.", rx:"Reach the heels down, legs straight, each rep."},
     ],
   },
   breaststroke: {
@@ -646,9 +778,9 @@ const MOVES = {
     phases:["reach","lift","circle","return"],
     detect:(a)=> a.prone && a.spineExt>18 && a.armPump>=1,
     checks:[
-      {id:"ext",label:"Chest lifts", fam:"control", read:a=>a.spineExt, target:30, ok:14, bad:40, cue:"Reach the arms overhead, lift the chest into extension.", good:"A long reach into a lifted chest.", rx:"Lift only to a pain-free range, then hold."},
-      {id:"legs",label:"Legs long", fam:"control", read:a=>a.kneeAngle, target:178, ok:14, bad:40, cue:"Keep the legs long and together.", good:"Legs stay long and joined.", rx:"A block between the ankles for five lifts."},
-      {id:"neck",label:"Neck in line", fam:"stillness", read:a=>a.shoulderWrist, target:0, ok:22, bad:55, cue:"Keep the neck long, gaze down.", good:"The neck stays long, in line.", rx:"Fix the gaze low on the floor as you lift."},
+      {id:"ext",label:"Chest lifts", fam:"control", read:a=>a.spineExt, target:30, ok:14, bad:40, cue:"Reach the arms overhead, lift the chest into extension.", good:"That's it — a long reach into a lifted chest.", rx:"Lift only to a pain-free range, then hold."},
+      {id:"legs",label:"Legs long", fam:"control", read:a=>a.kneeAngle, target:178, ok:14, bad:40, cue:"Let's keep the legs long and together.", good:"Lovely — legs stay long and joined.", rx:"Try a block between the ankles for five lifts."},
+      {id:"neck",label:"Neck in line", fam:"stillness", read:a=>a.shoulderWrist, target:0, ok:22, bad:55, cue:"Let's keep the neck long, gaze down, lovely.", good:"Yes — the neck stays long, in line.", rx:"Fix the gaze low on the floor as you lift."},
     ],
   },
   hamstringcurls: {
@@ -656,9 +788,9 @@ const MOVES = {
     phases:["set","curl","hold","return"],
     detect:(a)=> a.prone && a.kneeAngle<110 && a.kneeMoving,
     checks:[
-      {id:"curl",label:"Knees curl in", fam:"control", read:a=>a.kneeAngle, target:85, ok:18, bad:45, cue:"Curl the heels toward the seat.", good:"A clean curl toward the seat.", rx:"Five slow curls, pausing at the top."},
-      {id:"flat",label:"Body stays long", fam:"stillness", read:a=>a.trunkThigh, target:175, ok:14, bad:40, cue:"Keep the torso and thighs one long line on the box.", good:"The body stays one long line.", rx:"Anchor the hips before you curl."},
-      {id:"neutral",label:"Spine neutral", fam:"stillness", read:a=>a.spineExt, target:0, ok:12, bad:30, cue:"Keep the spine neutral — curl from the hamstrings.", good:"The spine stays neutral.", rx:"Knit the ribs and curl only the knees."},
+      {id:"curl",label:"Knees curl in", fam:"control", read:a=>a.kneeAngle, target:85, ok:18, bad:45, cue:"Curl the heels toward the seat, nice and steady.", good:"Lovely — a clean curl toward the seat.", rx:"Try five slow curls, pausing at the top."},
+      {id:"flat",label:"Body stays long", fam:"stillness", read:a=>a.trunkThigh, target:175, ok:14, bad:40, cue:"Let's keep the torso and thighs one long line on the box, lovely.", good:"Yes — the body stays one long line.", rx:"Anchor the hips before you curl."},
+      {id:"neutral",label:"Spine neutral", fam:"stillness", read:a=>a.spineExt, target:0, ok:12, bad:30, cue:"Let's keep the spine neutral — curl from the hamstrings.", good:"Lovely — the spine stays neutral.", rx:"Knit the ribs and curl only the knees."},
     ],
   },
   longbackstretch: {
@@ -666,9 +798,9 @@ const MOVES = {
     phases:["lift","dip","press","return"],
     detect:(a)=> a.plank && a.elbowAngle<150 && a.kneeAngle>150 && a.hipPike<20 && a.spineExt<10,
     checks:[
-      {id:"line",label:"Reverse plank line", fam:"stillness", read:a=>a.hipPike, target:0, ok:12, bad:35, cue:"Keep the body one long line, chest open.", good:"One long line, chest open.", rx:"Hold the top line for three breaths before dipping."},
-      {id:"dip",label:"Controlled elbow dip", fam:"control", read:a=>a.elbowAngle, kind:"range", min:110, max:178, cue:"Dip and press with controlled elbows.", good:"A controlled dip and press.", rx:"Smaller dips until the shoulders stay strong."},
-      {id:"legs",label:"Legs long", fam:"control", read:a=>a.kneeAngle, target:178, ok:14, bad:40, cue:"Keep the legs long and together.", good:"Legs stay long and joined.", rx:"Reach through the heels throughout."},
+      {id:"line",label:"Reverse plank line", fam:"stillness", read:a=>a.hipPike, target:0, ok:12, bad:35, cue:"Let's keep the body one long line, chest open.", good:"Yes — one long line, chest open.", rx:"Hold the top line for three breaths before dipping."},
+      {id:"dip",label:"Controlled elbow dip", fam:"control", read:a=>a.elbowAngle, kind:"range", min:110, max:178, cue:"Dip and press with controlled elbows.", good:"Just like that — a controlled dip and press.", rx:"Smaller, slower — dips until the shoulders stay strong."},
+      {id:"legs",label:"Legs long", fam:"control", read:a=>a.kneeAngle, target:178, ok:14, bad:40, cue:"Let's keep the legs long and together.", good:"Lovely — legs stay long and joined.", rx:"Reach through the heels throughout."},
     ],
   },
   grasshopper: {
@@ -676,9 +808,9 @@ const MOVES = {
     phases:["lift","beat","press","return"],
     detect:(a)=> a.prone && a.legAngle>22 && a.spineExt>12 && a.spineExt<30,
     checks:[
-      {id:"lift",label:"Legs lift & beat", fam:"control", read:a=>a.legAngle, target:35, ok:16, bad:40, cue:"Lift the legs and beat them together behind you.", good:"The legs lift and beat cleanly.", rx:"Lift to half height, beat, then build."},
-      {id:"ext",label:"Chest lifted", fam:"control", read:a=>a.spineExt, target:20, ok:12, bad:34, cue:"Keep the chest lifted in extension.", good:"The chest stays lifted throughout.", rx:"Hold the chest lift for a breath before beating."},
-      {id:"legs",label:"Legs long", fam:"symmetry", read:a=>a.kneeAngle, target:175, ok:16, bad:42, cue:"Reach the legs long as they beat.", good:"Legs stay long as they beat.", rx:"Reach through the toes on every beat."},
+      {id:"lift",label:"Legs lift & beat", fam:"control", read:a=>a.legAngle, target:35, ok:16, bad:40, cue:"Lift the legs and beat them together behind you.", good:"That's it — the legs lift and beat cleanly.", rx:"Lift to half height, beat, then build."},
+      {id:"ext",label:"Chest lifted", fam:"control", read:a=>a.spineExt, target:20, ok:12, bad:34, cue:"Let's keep the chest lifted in extension.", good:"Lovely — the chest stays lifted throughout.", rx:"Hold the chest lift for a breath before beating."},
+      {id:"legs",label:"Legs long", fam:"symmetry", read:a=>a.kneeAngle, target:175, ok:16, bad:42, cue:"Reach the legs long as they beat.", good:"Lovely — legs stay long as they beat.", rx:"Reach through the toes on every beat."},
     ],
   },
   rocking: {
@@ -686,9 +818,9 @@ const MOVES = {
     phases:["set","lift","rock","hold"],
     detect:(a)=> a.prone && a.kneeAngle<100 && a.spineExt>30,
     checks:[
-      {id:"bow",label:"Bow shape", fam:"control", read:a=>a.spineExt, target:45, ok:16, bad:42, cue:"Lift chest and thighs into a bow, grab the ankles.", good:"A strong, even bow.", rx:"Lift chest and thighs separately before joining them."},
-      {id:"knees",label:"Knees bent", fam:"control", read:a=>a.kneeAngle, target:80, ok:18, bad:45, cue:"Bend the knees, reach the feet back and up.", good:"The knees bend, feet reaching back.", rx:"Hold the ankles and lift gently, no forcing."},
-      {id:"lift",label:"Thighs lift", fam:"control", read:a=>a.trunkThigh, target:135, ok:18, bad:45, cue:"Lift the thighs off the box, open the front body.", good:"The thighs lift, front body open.", rx:"Lift the thighs only, chest down, for three reps."},
+      {id:"bow",label:"Bow shape", fam:"control", read:a=>a.spineExt, target:45, ok:16, bad:42, cue:"Lift chest and thighs into a bow, grab the ankles, breathing with it.", good:"That's it — a strong, even bow.", rx:"Lift chest and thighs separately before joining them."},
+      {id:"knees",label:"Knees bent", fam:"control", read:a=>a.kneeAngle, target:80, ok:18, bad:45, cue:"Bend the knees, reach the feet back and up, with me.", good:"Lovely — the knees bend, feet reaching back.", rx:"Hold the ankles and lift gently, no forcing."},
+      {id:"lift",label:"Thighs lift", fam:"control", read:a=>a.trunkThigh, target:135, ok:18, bad:45, cue:"Lift the thighs off the box, open the front body, no rush.", good:"Lovely — the thighs lift, front body open.", rx:"Lift the thighs only, chest down, for three reps."},
     ],
   },
   swimming: {
@@ -696,9 +828,9 @@ const MOVES = {
     phases:["lift","flutter","hold","flow"],
     detect:(a)=> a.prone && a.spineExt>8 && a.spineExt<=18 && a.legAngle<15,
     checks:[
-      {id:"ext",label:"Chest & legs lift", fam:"control", read:a=>a.spineExt, target:15, ok:12, bad:32, cue:"Lift opposite arm and leg, flutter from a long spine.", good:"A long spine, limbs fluttering.", rx:"Lift just the limbs, spine long, slowly."},
-      {id:"long",label:"Long limbs", fam:"control", read:a=>a.kneeAngle, target:175, ok:16, bad:42, cue:"Reach the arms and legs long as they flutter.", good:"The limbs stay long as they flutter.", rx:"Reach longer before you speed up."},
-      {id:"steady",label:"Steady torso", fam:"stillness", read:a=>a.pelvisMove, target:0, ok:10, bad:28, cue:"Keep the torso steady, move from the limbs.", good:"The torso stays steady.", rx:"Slow the flutter until the torso quiets."},
+      {id:"ext",label:"Chest & legs lift", fam:"control", read:a=>a.spineExt, target:15, ok:12, bad:32, cue:"Lift opposite arm and leg, flutter from a long spine.", good:"Just like that — a long spine, limbs fluttering.", rx:"Lift just the limbs, spine long, slowly."},
+      {id:"long",label:"Long limbs", fam:"control", read:a=>a.kneeAngle, target:175, ok:16, bad:42, cue:"Reach the arms and legs long as they flutter.", good:"That's it — the limbs stay long as they flutter.", rx:"Reach longer before you speed up."},
+      {id:"steady",label:"Steady torso", fam:"stillness", read:a=>a.pelvisMove, target:0, ok:10, bad:28, cue:"Let's keep the torso steady, move from the limbs.", good:"Just like that — the torso stays steady.", rx:"Slow the flutter until the torso quiets."},
     ],
   },
   longspine: {
@@ -706,9 +838,9 @@ const MOVES = {
     phases:["reach","lift","roll","return"],
     detect:(a)=> a.lying && a.inverted && a.legAngle>55 && a.legAngle<=90 && a.kneeAngle>160,
     checks:[
-      {id:"lift",label:"Legs lift high", fam:"control", read:a=>a.legAngle, target:75, ok:18, bad:42, cue:"Lift the legs overhead, roll up through the spine.", good:"The legs lift high, spine rolling up.", rx:"Roll only to where the shoulders stay grounded."},
-      {id:"roll",label:"Articulate down", fam:"control", read:a=>a.pelvisMove, kind:"min", min:4, cue:"Roll down one vertebra at a time, legs long.", good:"An articulate roll-down.", rx:"Four-count roll-down, legs long."},
-      {id:"legs",label:"Legs straight", fam:"control", read:a=>a.kneeAngle, target:178, ok:14, bad:40, cue:"Keep the legs long and straight.", good:"Legs stay long and straight.", rx:"Reach the heels to the ceiling throughout."},
+      {id:"lift",label:"Legs lift high", fam:"control", read:a=>a.legAngle, target:75, ok:18, bad:42, cue:"Lift the legs overhead, roll up through the spine, with me.", good:"That's it — the legs lift high, spine rolling up.", rx:"Roll only to where the shoulders stay grounded."},
+      {id:"roll",label:"Articulate down", fam:"control", read:a=>a.pelvisMove, kind:"min", min:4, cue:"Roll down one vertebra at a time, legs long, lovely.", good:"Beautiful — an articulate roll-down.", rx:"Four-count roll-down, legs long."},
+      {id:"legs",label:"Legs straight", fam:"control", read:a=>a.kneeAngle, target:178, ok:14, bad:40, cue:"Let's keep the legs long and straight.", good:"Just like that — legs stay long and straight.", rx:"Reach the heels to the ceiling throughout."},
     ],
   },
   highbridge: {
@@ -716,9 +848,9 @@ const MOVES = {
     phases:["set","press","hold","lower"],
     detect:(a)=> a.inverted && a.spineExt>50 && a.kneeAngle<140,
     checks:[
-      {id:"arch",label:"Deep backbend", fam:"control", read:a=>a.spineExt, target:65, ok:18, bad:45, cue:"Press into a deep even arch through the whole spine.", good:"A deep, even arch.", rx:"Press only to a pain-free range, then hold."},
-      {id:"arms",label:"Arms press long", fam:"control", read:a=>a.elbowAngle, target:175, ok:14, bad:40, cue:"Press the arms long, shoulders open.", good:"The arms press long, shoulders open.", rx:"Set the hands and press long before arching more."},
-      {id:"even",label:"Even arch", fam:"stillness", read:a=>a.pelvisMove, target:0, ok:12, bad:30, cue:"Lift from the whole spine, not just the low back.", good:"The arch lifts evenly through the spine.", rx:"Lift the chest first, then the hips."},
+      {id:"arch",label:"Deep backbend", fam:"control", read:a=>a.spineExt, target:65, ok:18, bad:45, cue:"Press into a deep even arch through the whole spine.", good:"That's it — a deep, even arch.", rx:"Press only to a pain-free range, then hold."},
+      {id:"arms",label:"Arms press long", fam:"control", read:a=>a.elbowAngle, target:175, ok:14, bad:40, cue:"Press the arms long, shoulders open.", good:"Just like that — the arms press long, shoulders open.", rx:"Set the hands and press long before arching more."},
+      {id:"even",label:"Even arch", fam:"stillness", read:a=>a.pelvisMove, target:0, ok:12, bad:30, cue:"Lift from the whole spine, not just the low back.", good:"Lovely — the arch lifts evenly through the spine.", rx:"Lift the chest first, then the hips."},
     ],
   },
   tree: {
@@ -726,9 +858,9 @@ const MOVES = {
     phases:["set","extend","roll","return"],
     detect:(a)=> a.seated && a.legAngle>60 && a.kneeAngle>160 && a.torsoLean>15,
     checks:[
-      {id:"leg",label:"Working leg high", fam:"control", read:a=>a.legAngle, target:85, ok:16, bad:40, cue:"Extend the working leg to vertical, climb the leg.", good:"The working leg reaches high.", rx:"Climb only to where the leg stays straight."},
-      {id:"straight",label:"Leg straight", fam:"control", read:a=>a.kneeAngle, target:178, ok:12, bad:35, cue:"Keep the working leg long and straight.", good:"The working leg stays long.", rx:"Reach through the heel before climbing higher."},
-      {id:"artic",label:"Spine articulates", fam:"control", read:a=>Math.abs(a.pelvisTilt), kind:"min", min:10, cue:"Roll down and up through the spine, anchor leg steady.", good:"A smooth articulation, anchor steady.", rx:"Roll back halfway, feeling each vertebra, then return."},
+      {id:"leg",label:"Working leg high", fam:"control", read:a=>a.legAngle, target:85, ok:16, bad:40, cue:"Extend the working leg to vertical, climb the leg.", good:"Lovely — the working leg reaches high.", rx:"Climb only to where the leg stays straight."},
+      {id:"straight",label:"Leg straight", fam:"control", read:a=>a.kneeAngle, target:178, ok:12, bad:35, cue:"Let's keep the working leg long and straight, with me.", good:"Just like that — the working leg stays long.", rx:"Reach through the heel before climbing higher."},
+      {id:"artic",label:"Spine articulates", fam:"control", read:a=>Math.abs(a.pelvisTilt), kind:"min", min:10, cue:"Roll down and up through the spine, anchor leg steady.", good:"That's it — a smooth articulation, anchor steady.", rx:"Roll back halfway, feeling each vertebra, then return."},
     ],
   },
 };
@@ -841,7 +973,7 @@ function makeFeatures(){
     const torsoLean = Math.abs(90 - torsoHoriz);
     const sym = 100 - Math.min(100, (Math.abs(knL.y-knR.y)+Math.abs(anL.y-anR.y))*200);
     const hipPike = ptLineDev(hip, sh, an)*160;
-    // left/right joint difference -> symmetry metric for Kaia
+    // left/right joint difference -> symmetry metric for Josephine
     const kL=angle(hipL,knL,anL), kR=angle(hipR,knR,anR), eL=angle(shL,elL,wrL), eR=angle(shR,elR,wrR);
     const lrDiff=(Math.abs(kL-kR)+Math.abs(eL-eR))/2;
     return {torsoHoriz,lying,seated,kneeAngle,legAngle,trunkThigh,elbowAngle,plank,plankBend,
@@ -1101,15 +1233,18 @@ function paint(c,lm,col,vw,vh,cover){
 }
 
 /* ===================================================================
-   VOICE — Kaia speaks cues aloud. Robust voice selection + iOS unlock.
+   VOICE — Josephine speaks cues aloud. Robust voice selection + iOS unlock.
    =================================================================== */
 let voiceObj=null;
 function pickVoice(){
   try{ const vs=speechSynthesis.getVoices();
+    // Prefer younger, softer natural voices (Ava / Zoe / Nicky on iOS; Wavenet-F on
+    // Chrome/Android), then fall back through older-style Siri/Google voices.
     voiceObj =
-      // broad female-sounding English, any region: match first what's usually on-device
-         vs.find(v=>/en-US/.test(v.lang)&&/Samantha|Ava|Allison|Susan|Zoe|Karen|Google US/i.test(v.name))
-      || vs.find(v=>/en-(AU|GB|IE)/.test(v.lang)&&/Karen|Serena|Kate|Moira|Libby|Tessa/i.test(v.name))
+         vs.find(v=>/en-US/.test(v.lang)&&/Ava|Zoe|Nicky/i.test(v.name))
+      || vs.find(v=>/en-US/.test(v.lang)&&/Wavenet-F|Wavenet-H|Neural2-F|Neural2-H/i.test(v.name))
+      || vs.find(v=>/en-US/.test(v.lang)&&/Samantha|Allison|Susan|Karen|Google US/i.test(v.name))
+      || vs.find(v=>/en-(AU|GB|IE)/.test(v.lang)&&/Serena|Kate|Moira|Libby|Tessa|Karen/i.test(v.name))
       || vs.find(v=>/^en/.test(v.lang)&&/female|woman|Google/i.test(v.name))
       || vs.find(v=>/en-US/.test(v.lang))
       || vs.find(v=>/^en/.test(v.lang))
@@ -1142,7 +1277,8 @@ function say(t){
     if(voiceSpokeOnce){ try{ speechSynthesis.cancel(); }catch(e){} }
     const u=new SpeechSynthesisUtterance(t);
     if(voiceObj) u.voice=voiceObj;
-    u.rate=.9; u.pitch=1; u.volume=1;
+    // Josephine: slightly slower and a touch higher pitch, more soothing.
+    u.rate=.85; u.pitch=1.1; u.volume=1;
     u.onstart=()=>{ voiceSpokeOnce=true; };
     speechSynthesis.speak(u);
     // If after a beat the engine says nothing is speaking/pending, the device
@@ -1150,7 +1286,7 @@ function say(t){
     setTimeout(()=>{
       if(!voiceSpokeOnce && !muted){
         const w=$('lv-voicewarn');
-        if(w){ w.hidden=false; w.textContent="Can't hear Kaia? Check your phone isn't on silent / the ringer switch isn't muted, and that media volume is up."; }
+        if(w){ w.hidden=false; w.textContent="Can't hear Josephine? Check your phone isn't on silent / the ringer switch isn't muted, and that media volume is up."; }
       }
     }, 1500);
   }catch(e){}
@@ -1405,7 +1541,10 @@ async function rdRun(){
     S.L=Lf; S.R=R; S.path=d&&d.path; S.kR=R&&kneeSeries(R); S.kL=kneeSeries(Lf);
     const out=$('rd-out'); out.hidden=false;
     let sum=null; const tiles=[];
-    if(T.n>=10){ sum=summarise(T); tiles.push(['Form',sum.score],['Control',ten(sum.control)],['Stillness',ten(sum.stillness)],['Symmetry',ten(sum.symmetry)]); }
+    if(T.n>=10){ sum=summarise(T); tiles.push(['Form',sum.score],['Control',ten(sum.control)],['Stillness',ten(sum.stillness)],['Symmetry',ten(sum.symmetry)]);
+      // Capture a snapshot for the Save a report button on this screen too.
+      LAST_SESSION = captureSessionSnapshot(T, Math.max(1,Math.round(Lf.frames.length/Lf.fps/60)), $('rd-sp').value);
+    }
     if(d) tiles.unshift(['Match',(Math.max(0,100-d.cost*1.6)/10).toFixed(1)]);
     tiles.push(['Resistance',$('rd-sp').value]);
     metricTiles($('rd-metrics'), tiles.slice(0,4));
@@ -1457,6 +1596,7 @@ function lvEnd(){
   const T=LV.T; lvStop();
   if(!T || !T.move || T.n<15){ go('home'); return; }
   const sum=summarise(T), rv=review(sum), mins=Math.max(1,Math.round((performance.now()-LV.startT)/60000));
+  LAST_SESSION = captureSessionSnapshot(T, mins, $('lv-springs').textContent);
   $('lr-head').textContent = sum.control>.75&&sum.stillness>.75 ? 'That was a quiet one.' : 'The shape is arriving.';
   $('lr-sub').textContent = sum.m.name+' · '+$('lv-springs').textContent+' · '+mins+' min';
   $('lr-score').textContent = sum.score + ' / 100';
@@ -1502,13 +1642,31 @@ $('intakeClear').onclick=()=>{ intake={set:false,flags:{}}; saveIntake(); buildI
 
 // live eye
 $('lv-go').onclick=lvStartCamera;
+// Cast mode: toggles a TV-friendly layout and asks the OS to go fullscreen.
+// The user still triggers screen mirroring themselves (iOS Control Center →
+// Screen Mirroring; Android Quick Settings → Cast) — the browser can't start
+// the device-level cast. Landscape orientation also activates the same layout
+// through @media (orientation: landscape).
+$('lv-castbtn').onclick=()=>{
+  const on = document.body.classList.toggle('castmode');
+  $('lv-castbtn').classList.toggle('on', on);
+  if(on){
+    document.body.classList.add('inlive');
+    const el = document.documentElement;
+    if(el.requestFullscreen) el.requestFullscreen().catch(()=>{});
+    try{ if(screen.orientation && screen.orientation.lock) screen.orientation.lock('landscape').catch(()=>{}); }catch(e){}
+  } else {
+    if(document.fullscreenElement && document.exitFullscreen) document.exitFullscreen().catch(()=>{});
+    try{ if(screen.orientation && screen.orientation.unlock) screen.orientation.unlock(); }catch(e){}
+  }
+};
 $('lv-voicetest').onclick=()=>{
   unlockAudio();
   // Try again to pick a voice now that they've interacted (iOS populates voices lazily)
   pickVoice();
   $('lv-voicewarn').hidden=true;
   voiceSpokeOnce=false; // re-arm the diagnostic
-  say("Hello. I'm Kaia. If you can hear me, voice coaching is ready.");
+  say("Hello. I'm Josephine. If you can hear me, voice coaching is ready.");
 };
 $('lv-end').onclick=lvEnd;
 $('veil-look').onclick=()=>{ $('move-veil').hidden=true; };
@@ -1551,6 +1709,138 @@ new ResizeObserver(rdDraw).observe($('rd-svg'));
 
 // wire the About-you button on home (replaces inline)
 document.querySelectorAll('#s-home .btn.ghost').forEach(b=>{ if(/about you/i.test(b.textContent)) b.onclick=openAbout; });
+
+/* ===================================================================
+   REPORT — on-device, printable, PDF-downloadable summary of a session.
+   =================================================================== */
+// Tally snapshot captured at End Practice so review + report use the same data.
+let LAST_SESSION=null;
+function captureSessionSnapshot(T, duration_min, springs){
+  if(!T||!T.move||T.n<10) return null;
+  const sum=summarise(T), rv=review(sum);
+  // Gather a per-move breakdown by replaying the recorded totals: here we only
+  // have the dominant move (the detector locks to one at a time). For a live
+  // practice spanning multiple moves, multiple snapshots could be stacked later.
+  return {
+    date: new Date().toISOString(),
+    move: sum.m.name,
+    moveSub: sum.m.sub,
+    moveConf: sum.m.conf,
+    duration: duration_min,
+    springs: springs,
+    score: sum.score,
+    control: sum.control,
+    stillness: sum.stillness,
+    symmetry: sum.symmetry,
+    rows: sum.rows.map(r=>({label:r.c.label, personal:!!r.c.personal, s:r.s})),
+    affirmation: rv.aff,
+    prescription: rv.ref,
+    personalized: sum.rows.some(r=>r.c.personal),
+  };
+}
+
+function reportHtml(sess){
+  const d = new Date(sess.date);
+  const dateFmt = d.toLocaleDateString(undefined,{year:'numeric',month:'long',day:'numeric'});
+  const timeFmt = d.toLocaleTimeString(undefined,{hour:'numeric',minute:'2-digit'});
+  const pct10 = v=>v==null?'—':(v*10).toFixed(1);
+  const barOf = s=>Math.round(s*100);
+  const chk = sess.rows.map(r=>`
+    <tr>
+      <td>${r.label}${r.personal?' <span class="chip">your range</span>':''}</td>
+      <td style="text-align:right"><b style="color:${r.s>.75?'#0F8A3D':r.s>.4?'#1E5F3E':'#E8420C'}">${Math.round(r.s*100)}</b></td>
+      <td><div class="bar"><i style="width:${barOf(r.s)}%;background:${r.s>.75?'#0F8A3D':r.s>.4?'#1E5F3E':'#E8420C'}"></i></div></td>
+    </tr>`).join('');
+  return `
+<!doctype html><html><head><meta charset="utf-8"><title>Elemental · Coach — Practice Report · ${dateFmt}</title>
+<style>
+@page{size:Letter;margin:0.9in 0.8in}
+body{font-family:'Palatino','Palatino Linotype','Book Antiqua',Georgia,serif;font-size:11pt;line-height:1.55;color:#1c1c1a;max-width:7.4in;margin:0 auto;padding:30px 20px}
+h1{font-family:'Helvetica Neue',sans-serif;font-weight:800;font-size:26pt;letter-spacing:-.5px;margin:0 0 4px;border-bottom:2px solid #1E5F3E;padding-bottom:8px}
+.byline{color:#666;font-size:10pt;font-family:'Helvetica Neue',sans-serif;margin-bottom:18px}
+h2{font-family:'Helvetica Neue',sans-serif;font-weight:800;font-size:15pt;color:#1E5F3E;margin:22px 0 8px}
+p{margin:0 0 8px}
+.scorewrap{display:flex;align-items:baseline;gap:16px;margin:10px 0 18px;padding:14px 18px;border:1px solid #e2e2dd;border-radius:14px;background:#faf8f2}
+.scorewrap .big{font-family:'Helvetica Neue',sans-serif;font-weight:800;font-size:54pt;line-height:1;letter-spacing:-2px;color:#121212}
+.scorewrap .lab{font-family:'Helvetica Neue',sans-serif;font-weight:700;color:#1E5F3E;font-size:11pt;text-transform:uppercase;letter-spacing:.08em}
+.scorewrap .meta{margin-left:auto;text-align:right;color:#4C4C47;font-size:10.5pt}
+.meters{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-bottom:16px}
+.meters .m{border:1px solid #e2e2dd;border-radius:12px;padding:10px 12px}
+.meters .k{color:#8E8E86;font-size:10pt;font-family:'Helvetica Neue',sans-serif;text-transform:uppercase;letter-spacing:.06em}
+.meters .v{font-family:'Helvetica Neue',sans-serif;font-weight:600;font-size:22pt;color:#121212;letter-spacing:-1px}
+table{border-collapse:collapse;width:100%;margin:6px 0 16px;font-size:10.5pt}
+th,td{padding:8px 10px;border-bottom:1px solid #e0e0db;text-align:left;vertical-align:top}
+th{background:#f1efe9;font-family:'Helvetica Neue',sans-serif;font-weight:700;font-size:9.5pt;color:#1E5F3E;text-transform:uppercase;letter-spacing:.3px;border-bottom:2px solid #1E5F3E}
+.bar{position:relative;height:7px;background:#ECECE7;border-radius:4px;overflow:hidden;min-width:100px}
+.bar i{display:block;height:100%}
+.chip{display:inline-block;background:#DDEFE3;color:#12432B;font-size:8pt;font-weight:800;padding:1px 6px;border-radius:999px;letter-spacing:.08em;margin-left:4px;vertical-align:middle}
+.note{border-radius:12px;padding:12px 14px;margin:10px 0}
+.note.good{background:#DCF4E2;color:#0B4A24}
+.note.rx{background:#DDEFE3;color:#12432B}
+.foot{margin-top:28px;padding-top:12px;border-top:1px solid #d5d3cb;color:#8E8E86;font-size:9pt;font-family:'Helvetica Neue',sans-serif}
+.btns{position:fixed;bottom:20px;right:20px;display:flex;gap:8px;z-index:10}
+.btns button{background:#121212;color:#fff;border:0;border-radius:999px;padding:10px 18px;font-family:'Helvetica Neue',sans-serif;font-weight:700;font-size:12pt;cursor:pointer;box-shadow:0 6px 16px rgba(0,0,0,.2)}
+.btns button.ghost{background:#fff;color:#121212;border:1.5px solid #121212}
+@media print{.btns{display:none}body{max-width:none;padding:0}}
+</style></head><body>
+<h1>Elemental · Coach — Practice report</h1>
+<div class="byline">${dateFmt} · ${timeFmt} · ${sess.duration} min · ${sess.springs || '—'}</div>
+
+<div class="scorewrap">
+  <div><div class="big">${sess.score}</div><div class="lab">Form score</div></div>
+  <div class="meta">${sess.move}<br><span style="color:#8E8E86;font-size:10pt">${sess.moveSub}</span>${sess.personalized?'<br><span class="chip">your range</span>':''}</div>
+</div>
+
+<div class="meters">
+  <div class="m"><div class="k">Control</div><div class="v">${pct10(sess.control)}</div></div>
+  <div class="m"><div class="k">Stillness</div><div class="v">${pct10(sess.stillness)}</div></div>
+  <div class="m"><div class="k">Symmetry</div><div class="v">${pct10(sess.symmetry)}</div></div>
+</div>
+
+<h2>What Josephine saw</h2>
+<table>
+  <thead><tr><th>Check</th><th style="text-align:right;width:70px">%</th><th style="width:40%">Reading</th></tr></thead>
+  <tbody>${chk}</tbody>
+</table>
+
+<div class="note good"><b>${sess.affirmation}</b></div>
+<div class="note rx"><b>${sess.prescription[0]}</b><br>${sess.prescription[1]}</div>
+
+<h2>Notes</h2>
+<p>This report was generated entirely on your device. No video, image, or reading was uploaded or stored by us. Josephine is a practice guide, not medical advice. Stop if anything hurts, and check with a professional if you are pregnant, injured, or recovering.</p>
+
+<div class="foot">Elemental · Coach · on-device · not medical advice</div>
+
+<div class="btns">
+  <button class="ghost" onclick="window.print()">Save as PDF</button>
+  <button onclick="window.pdfDownload&&window.pdfDownload()">Download PDF</button>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/jspdf@2.5.1/dist/jspdf.umd.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/html2canvas@1.4.1/dist/html2canvas.min.js"></script>
+<script>
+window.pdfDownload=async function(){
+  if(!window.html2canvas||!window.jspdf){ window.print(); return; }
+  const node=document.body; const canvas=await window.html2canvas(node,{backgroundColor:'#ffffff',scale:2});
+  const img=canvas.toDataURL('image/png');
+  const pdf=new window.jspdf.jsPDF({unit:'in',format:'letter',orientation:'portrait'});
+  const w=8.5,h=11,ratio=canvas.width/canvas.height; const iw=w-0.6, ih=iw/ratio;
+  pdf.addImage(img,'PNG',0.3,0.3,iw,Math.min(ih,h-0.6));
+  pdf.save('elemental-coach-report-${d.toISOString().slice(0,10)}.pdf');
+};
+</script>
+</body></html>`;
+}
+
+function openReport(sess){
+  if(!sess){ alert('Not enough data for a report yet — practise a little longer.'); return; }
+  const w = window.open('', '_blank');
+  if(!w){ alert('Please allow pop-ups to open the report.'); return; }
+  w.document.open(); w.document.write(reportHtml(sess)); w.document.close();
+}
+
+$('lr-report').onclick=()=>openReport(LAST_SESSION);
+$('rd-report').onclick=()=>openReport(LAST_SESSION);
 
 </script>
 </body>
