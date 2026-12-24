@@ -46,7 +46,8 @@ If she loses track of the movement, the move name shows **"Finding you…"** and
 ## Mode 2 — Read a film of your practice
 
 1. On the home screen tap **Read a film of your practice**.
-2. Pick the **Movement** you were doing (or leave the default), your **Springs** setting, and — if you're using one — which **Prop** (none, Pebble, or long box).
+2. Pick the **Movement** you were doing, your **Springs** setting, and — if you're using one — which **Prop** (none, Pebble, or long box).
+   - The default movement is **Auto-detect** — pick that when your clip contains more than one move in sequence; the engine will call each move out as it settles on it. Leave it for single-move clips to lock scoring to the move you pick.
    - The prop selector re-labels the movements to match your equipment's terminology (e.g. "Pelvic Lift" → "Pebble Bridge" in Pebble mode). The scoring and voice coaching are unchanged — it's purely a naming layer so the app speaks the same language as your studio.
 3. Under **Your practice**, tap **Choose your film** and pick a side-on clip from your phone.
 4. Optionally, under **The teacher's film**, pick a reference clip.
@@ -170,7 +171,7 @@ Lying-on-the-carriage moves are the hardest — straps and crossing limbs block 
 | "The page must be served over https" | You opened the file directly. Host it (GitHub Pages) and open the https:// link instead. |
 | "Failed to load model" | A network hiccup reaching the model CDN — check your connection and reload. |
 | Camera starts but no skeleton | Step back so your whole body is in frame, improve the lighting, and face side-on. |
-| Wrong move detected (live mode only) | The auto-classifier can wobble on transitions or between similar seated moves; settle into the shape and it should correct. In Film Reader mode the move you pick from the dropdown is always used, so this doesn't apply. |
+| Wrong move detected (live mode, or Film Reader on Auto-detect) | The classifier is confidence-weighted (high > med > approx) and uses a short-hold to stay stable, but transitions and visually similar moves can still wobble. Settle into the shape for a moment and it should correct. In Film Reader mode, picking a specific move from the dropdown instead of Auto-detect locks the score to that move. |
 | Score feels wrong for your body | Calibrate the move (⟳ Calibrate this move) so it scores against your own range. Otherwise it's expected for the "approx" moves. |
 | No voice from Josephine | See "Voice troubleshooting" above — nine times in ten it's the phone's mute switch. |
 | Nothing casts to the TV | Make sure phone and TV are on the same Wi-Fi; start the camera first, then cast. |

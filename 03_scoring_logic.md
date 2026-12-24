@@ -118,7 +118,11 @@ Before it can score, the app has to know which exercise you're doing.
 
 **Live/camera mode:** the app guesses from pose signals. This is **rule-based**, not a trained classifier. Each move has a `detect(a)` rule over the features — e.g.
 
-**Film Reader mode:** the app skips the classifier entirely and uses the move the user picked from the dropdown. The user is the authority on what they filmed. This removes a class of misclassification bugs (e.g. gentler Hundred variations being read as Backstroke because of partial signal overlap) and means the Film Reader result reflects how well you did the move you said you did, not whether the app agreed on which move it was. If you pick nothing in the dropdown, the classifier runs as a fallback.
+**Film Reader mode:** the app skips the classifier entirely and uses the move the user picked from the dropdown. The user is the authority on what they filmed. This removes a class of misclassification bugs (e.g. gentler Hundred variations being read as Backstroke because of partial signal overlap) and means the Film Reader result reflects how well you did the move you said you did, not whether the app agreed on which move it was.
+
+**Film Reader auto-detect:** for a clip that contains several moves in sequence, pick **Auto-detect (clip has multiple moves)** at the top of the dropdown. The classifier runs frame-by-frame with a longer hysteresis (switch threshold 9 frames and per-move cap 14 vs. the default 6 and 10, so it stays stable across the natural pose jitter between reps), and Josephine calls each move out as she settles on it.
+
+The classifier is also **confidence-weighted**: when multiple rules match the same frame, the one with the higher `conf` tag wins (high > med > approx) instead of whichever rule happens to come first in the `MOVES` object. This cleans up most of the visually-similar-move wobble (Hundred vs Backstroke, Short Box Flat Back vs Hinge variants) that the old first-match-wins approach had.
 
 Each detect rule — used in live mode only — is a feature predicate, e.g.
 

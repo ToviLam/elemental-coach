@@ -199,22 +199,49 @@ The player no longer probes folder-by-folder with 404 fallbacks. A tiny `audio_i
 
 ## Pebble support (Elemental Reformer product)
 
-Sam's own **Pebble** — the waisted EPP Pilates box (71 × 43.5 × 26 cm) sold by Elemental Pilates Reformer — is supported as of v6.1. The implementation is deliberately light: a pure labeling layer, plus two net-new move slots for the Pebble exercises that don't have a reformer body-shape equivalent. No engine rewrite, no re-training.
+Sam's own **Pebble** — the waisted EPP Pilates box (71 × 43.5 × 26 cm) sold by Elemental Pilates Reformer — is partially supported as of v6.1. The implementation is deliberately light: a pure labeling layer, plus two net-new move slots (Forearm Plank and Bird Dog with Knee Tuck) for Pebble exercises that don't have a reformer body-shape equivalent. No engine rewrite, no re-training.
 
 ### Pebble Movement Library → V6 coverage
 
-| Pebble Movement Library example | V6 slot | Pebble-mode label | Status |
+The Elemental Pilates Reformer [Pebble Movement Library](https://www.elementalreformer.com/pages/pebble-movement-library) lists **16 exercises** across 4 chapters. Of those, **9 are covered** in v6.1 and **7 remain to add**.
+
+**Support & stability (3 of 4 covered)**
+
+| Pebble move | V6 slot | Pebble-mode label | Status |
+|---|---|---|---|
+| Mermaid | `mermaid` | Pebble Mermaid | 🟢 same body shape |
+| Pebble Bridge | `pelviclift` + `highbridge` | Pebble Bridge / Pebble Bridge (deep) | 🟢 same body shape |
+| Bird Dog with Knee Tuck | `birddog` | Bird Dog with Knee Tuck | ✅ **added v6.1** (conf: approx) |
+| Bent-Knee Kickback | — | — | ⬜ **not yet** |
+
+**Abdominal control (1 of 4 covered)**
+
+| Pebble move | V6 slot | Pebble-mode label | Status |
 |---|---|---|---|
 | Hundred Preparation | `hundred` | Hundred Preparation (Pebble) | 🟢 same body shape |
-| Swan Preparation | `swan` | Swan Preparation (Pebble) | 🟢 same body shape |
-| Teaser Preparation | `teaser` | Teaser Preparation (Pebble) | 🟢 same body shape |
-| Mermaid | `mermaid` | Pebble Mermaid | 🟢 same body shape |
-| Kneeling Side Bend | `mermaid` | — (reads as Mermaid in kneeling posture) | 🟢 same body shape |
-| Pebble Bridge | `pelviclift` (prep) + `highbridge` (deep) | Pebble Bridge / Pebble Bridge (deep) | 🟢 same body shape |
-| Forearm Plank | `forearmplank` | Forearm Plank | ✅ **new move added** |
-| Bird Dog with Knee Tuck | `birddog` | Bird Dog with Knee Tuck | ✅ **new move added** (conf: approx) |
+| Double Leg Stretch | — | — | ⬜ **not yet** |
+| Toe Reach | — | — | ⬜ **not yet** |
+| Criss Cross | — | — | ⬜ **not yet** (rotation reads poorly side-on) |
 
-**8 of 8 Pebble Movement Library examples covered.** The six existing moves cost zero new audio, zero engine change — just relabels through `PROP_LABELS`. The two new moves add 112 Hope MP3s to the library (2 moves × 14 lines × 4 takes = 112) and two `MOVES` entries with their own `detect()` rules.
+**Back & shoulders (3 of 4 covered)**
+
+| Pebble move | V6 slot | Pebble-mode label | Status |
+|---|---|---|---|
+| Swimming | `swimming` | Swimming | ✅ exact |
+| Swan Preparation | `swan` | Swan Preparation (Pebble) | 🟢 same body shape |
+| Forearm Plank | `forearmplank` | Forearm Plank | ✅ **added v6.1** |
+| Incline Plank | — | — | ⬜ **not yet** (variant of `longstretch`) |
+
+**Balance & progression (2 of 4 covered)**
+
+| Pebble move | V6 slot | Pebble-mode label | Status |
+|---|---|---|---|
+| Single-Leg Bridge | — | — | ⬜ **not yet** (asymmetric `pelviclift`) |
+| Teaser Preparation | `teaser` | Teaser Preparation (Pebble) | 🟢 same body shape |
+| Side Plank | — | — | ⬜ **not yet** (side-on camera is wrong angle for side plank) |
+| Kneeling Side Bend | `mermaid` | — (reads as Mermaid in kneeling) | 🟢 same body shape |
+
+**Coverage summary: 9 of 16 (56%).** The 7 gaps split roughly into easy wins (Double Leg Stretch, Toe Reach, Incline Plank, Single-Leg Bridge — map cleanly to existing body-shape patterns), a medium one (Bent-Knee Kickback — similar to Bird Dog detection), and two hard ones (Criss Cross' rotation and Side Plank's orientation both fight the side-on camera assumption). The two moves added in v6.1 cost 112 Hope MP3s (14 lines × 4 takes × 2 moves).
 
 ### Prop selector
 

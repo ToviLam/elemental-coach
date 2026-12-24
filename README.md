@@ -11,7 +11,7 @@ Everything runs in the browser. No sign-in. No video upload. No backend.
 ## What it does
 
 - **Live camera mode** — prop the phone side-on at hip height, screen down. The app auto-detects which of the 52 moves you're doing and speaks a cue only when a fault holds for 2+ seconds. Praise comes only when the whole shape is clean. On-screen there's a 0–100 form score, a phases bar, three quality meters (Control / Stillness / Symmetry) and per-check percentages.
-- **Film Reader mode** — upload a clip, pick the move and springs, get the same scoring plus an optional DTW-aligned knee-trace against a teacher's film ("Match" score).
+- **Film Reader mode** — upload a clip and get the same scoring. Pick a specific move to lock the score to that move, or pick **Auto-detect** for clips that contain several moves in sequence (the engine will call each one out as it settles on it). Optionally upload a teacher's reference film for a DTW-aligned knee-trace and a "Match" score.
 - **Per-user calibration** — hold your best shape for 4 seconds and the app saves your personal baseline for that move. From then on it scores against *your* range, not a generic target. Progress prompts offer to update the baseline when you improve.
 - **Safety intake** — optional pregnancy / back / knee / shoulder / neck flags. On flagged moves a gentle amber note appears. Warns, never blocks. Not medical advice.
 - **Cast mode** — a landscape TV-friendly layout (big score, big meters, tiny controls) that activates on rotation or via the 📺 button. Use Screen Mirroring / Cast from your phone to see it on a TV.

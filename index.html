@@ -1560,7 +1560,11 @@ async function lvTick(p){
   if(v.readyState>=2){
     let res=null; try{ res=p.detectForVideo(v, performance.now()); }catch(e){}
     const lm=res && res.landmarks && res.landmarks[0];
-    paint($('lv-c'), lm||null, '#7FD0A0', v.videoWidth, v.videoHeight, true);
+    // 'contain' to match the CSS object-fit on the video element — with 'cover'
+    // the skeleton over-expands to fill the stage and drifts outside the body,
+    // which was especially visible on portrait (9:16) uploads sitting inside
+    // the landscape stage with letterbox bars on the sides.
+    paint($('lv-c'), lm||null, '#7FD0A0', v.videoWidth, v.videoHeight, false);
     // frame-check (camera mode only)
     if(LV.srcMode==='camera' && lm){
       const fc=frameCheck(lm); const fb=$('lv-frame');

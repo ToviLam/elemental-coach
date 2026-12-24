@@ -31,7 +31,7 @@ Welcome + consent ─► Home ┤                                ├─► Live 
                                       └─ with teacher's film → Deep Read (DTW)
 ```
 
-Both modes feed the same scoring engine: pose → features → move selection → per-check scores → three quality meters + a 0–100 form score. The move-selection step differs between modes: **live/camera mode** auto-classifies every frame with the rule-based detector; **Film Reader mode** trusts the move the user picked from the dropdown and skips the classifier entirely, because the user is the authority on what they filmed.
+Both modes feed the same scoring engine: pose → features → move selection → per-check scores → three quality meters + a 0–100 form score. The move-selection step has **three possible behaviours**: **live/camera mode** auto-classifies every frame with the rule-based detector (tuned for live flow with short hysteresis); **Film Reader mode with a specific movement picked** trusts the user's pick and skips the classifier entirely, because the user is the authority on what they filmed; **Film Reader mode on Auto-detect** runs the classifier on the uploaded clip with a longer hysteresis, for clips that stitch several moves together in sequence.
 
 ## Data flow (per frame)
 
@@ -162,7 +162,9 @@ The Read-a-film screen has two paths:
 
 **Watch & score live** — when the user has only their own film, clicking the button forwards the file plus the picked move key (`$('rd-ex').value`) to `lvStartFile(file, lockedMoveKey)` and navigates to the Live Eye. The full live dashboard scores every frame as the clip plays. This path differs from the live camera path in three ways: the video source is a local file, the selfie mirror is removed, `frame-check` is suppressed (you can't re-aim a recorded clip), and — most importantly — the detector is bypassed. `LV.lockedMove` holds the user's pick, and the frame loop uses `LV.lockedMove || LV.det(a)`: in Film Reader the lock wins; in live camera mode `lockedMove` is null and the classifier takes over.
 
-Rationale: in Film Reader the user already knows and explicitly picks the move. Re-classifying from pose signals can only disagree with them, which is useless at best and wrong at worst (the rule-based detector was never meant to adjudicate against the user's stated intent — it's a disambiguation tool for live flow). Trusting the pick removes a whole class of "wrong move" bugs that stemmed from signal overlap between visually similar moves (e.g. Hundred Prep vs Backstroke).
+Rationale: in Film Reader the user already knows and explicitly picks the move. Re-classifying from pose signals can only disagree with them, which is useless at best and wrong at worst. Trusting the pick removes a whole class of "wrong move" bugs that stemmed from signal overlap between visually similar moves (e.g. Hundred Prep vs Backstroke).
+
+**Film Reader auto-detect (v6.1).** For clips that contain several moves in sequence, Film Reader exposes an **Auto-detect (clip has multiple moves)** entry at the top of the movement dropdown. When that's selected, the Film Reader path passes `lockedMove = null` to the live-eye runner, the classifier runs frame-by-frame as the clip plays, and Josephine calls out each move as she settles on it. In this mode the classifier is tuned longer (switch threshold 9 frames and per-move cap 14, vs. the default 6 and 10) so the display stays stable across the natural pose jitter between reps. The classifier is also **confidence-weighted**: when multiple rules match the same frame, the one with the higher `conf` tag wins (high > med > approx), rather than first-in-object-order. This cleans up most of the visually-similar-move wobble that the old first-match-wins approach exhibited.
 
 **Read it (compare to teacher's film)** — when both films are provided, the app:
 
