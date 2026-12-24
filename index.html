@@ -290,6 +290,9 @@ body.castmode h1,body.castmode .modecard,body.castmode .card{color:var(--linen)}
     <div><label for="rd-ex">Movement</label><select id="rd-ex"></select></div>
     <div><label for="rd-sp">Springs</label><select id="rd-sp"><option>1R</option><option>1B</option><option>1R 1B</option><option selected>2R 1B</option><option>3R</option></select></div>
   </div>
+  <div class="rd-sel" style="grid-template-columns:1fr">
+    <div><label for="rd-prop">Using a prop?</label><select id="rd-prop"><option value="none" selected>No prop · reformer or mat</option><option value="pebble">Pebble (Elemental)</option><option value="longbox">Long box</option></select></div>
+  </div>
   <div class="rd-lane">
     <div class="row"><b>Your practice</b><span class="mut">filmed tonight</span></div>
     <div class="rd-stage" id="rd-st-lrn"><label class="rd-pick" id="rd-pk-lrn">Choose your film<input type="file" accept="video/*" id="rd-f-lrn"></label><video id="rd-v-lrn" muted playsinline preload="auto" hidden></video><canvas id="rd-c-lrn"></canvas></div>
@@ -874,6 +877,34 @@ const MOVES = {
       {id:"leg",label:"Working leg high", fam:"control", read:a=>a.legAngle, target:85, ok:16, bad:40, cue:"Extend the working leg to vertical, climb the leg.", good:"Lovely — the working leg reaches high.", rx:"Climb only to where the leg stays straight."},
       {id:"straight",label:"Leg straight", fam:"control", read:a=>a.kneeAngle, target:178, ok:12, bad:35, cue:"Let's keep the working leg long and straight, with me.", good:"Just like that — the working leg stays long.", rx:"Reach through the heel before climbing higher."},
       {id:"artic",label:"Spine articulates", fam:"control", read:a=>Math.abs(a.pelvisTilt), kind:"min", min:10, cue:"Roll down and up through the spine, anchor leg steady.", good:"That's it — a smooth articulation, anchor steady.", rx:"Roll back halfway, feeling each vertebra, then return."},
+    ],
+  },
+
+  // ---------- PEBBLE / MAT ADDITIONS ----------
+  // These two moves cover the Pebble Movement Library examples that don't
+  // already have a body-shape equivalent in the reformer repertoire.
+  // They work on a Pebble, a long box, or a mat — the pose signature is
+  // what the engine reads, not the prop underneath.
+  forearmplank: {
+    name:"Forearm Plank", sub:"prone · forearms · side", conf:"high",
+    phases:["set","hold","breathe","release"],
+    detect:(a)=> a.plank && a.elbowAngle<130 && a.hipPike<22 && !a.curlUp,
+    checks:[
+      {id:"line", label:"Straight line", fam:"stillness", read:a=>a.plankBend, target:0, ok:6, bad:20, cue:"One line, head to heels — no sag, no pike.", good:"Beautiful — one long line, head to heels.", rx:"Try three twenty-second holds, resetting the line each time."},
+      {id:"stack",label:"Elbows under shoulders", fam:"control", read:a=>a.shoulderWrist, target:0, ok:18, bad:50, cue:"Stack the shoulders over the elbows, nice and steady.", good:"Yes — the shoulders stack over the elbows.", rx:"Reset the stack before each hold."},
+      {id:"hips", label:"Hips level", fam:"stillness", read:a=>a.hipPike, target:0, ok:8, bad:26, cue:"Hips level — don't let them drop or pike.", good:"That's it — the hips hold level.", rx:"Drop to the knees and hold level for three breaths first."},
+      {id:"neck", label:"Neck long", fam:"control", read:a=>a.shoulderWrist, target:0, ok:20, bad:55, cue:"Let's keep the neck long, gaze down just in front.", good:"Lovely — the neck stays long, gaze soft.", rx:"Fix the gaze on a spot and keep it there."},
+    ],
+  },
+  birddog: {
+    name:"Bird Dog with Knee Tuck", sub:"quadruped · side (approx)", conf:"approx",
+    phases:["set","reach","tuck","return"],
+    detect:(a)=> a.plank && a.kneeAngle>110 && a.kneeAngle<170 && a.sym<65 && a.legAngle<25,
+    checks:[
+      {id:"reach", label:"Opposite reach", fam:"control", read:a=>a.legAngle, target:12, ok:10, bad:28, cue:"Reach the opposite arm and leg long, breathing with it.", good:"Beautiful — the opposite reach is long and controlled.", rx:"Hold the extended reach for three breaths before tucking."},
+      {id:"neutral", label:"Spine neutral", fam:"stillness", read:a=>a.spineExt, target:0, ok:12, bad:30, cue:"Let's keep the spine neutral — no arching or dropping.", good:"Yes — the spine stays neutral throughout.", rx:"Knit the ribs before you reach."},
+      {id:"tuck", label:"Knee to elbow tuck", fam:"control", read:a=>a.trunkThigh, target:60, ok:20, bad:50, cue:"Draw the knee in toward the elbow, rounding slightly, with me.", good:"Just like that — a clean knee-to-elbow tuck.", rx:"Tuck halfway, pause, then build the range."},
+      {id:"square", label:"Hips square", fam:"stillness", read:a=>a.pelvisTilt, target:0, ok:10, bad:28, cue:"Let's keep the hips square to the floor, no twisting.", good:"That's it — the hips stay square.", rx:"Slow down until the hips stop rocking."},
     ],
   },
 };
@@ -1524,12 +1555,12 @@ async function lvTick(p){
         if(mk){
           const m=MOVES[mk];
           if(mk!==LV.lastMove){
-            LV.lastMove=mk; $('veil-move').textContent=m.name;
+            LV.lastMove=mk; $('veil-move').textContent=displayName(mk);
             say(m.name+'. I see you.'); LV.T=tally(); LV.offSince={}; LV.scoreEma=null;
             // headline: name (+ "your range" chip if personalized) and subtitle
             const sc0=scoreMove(m,a,mk);
             const chip = sc0.personalized ? ' <span class="personal">your range</span>' : '';
-            $('lv-move').innerHTML=m.name+chip;
+            $('lv-move').innerHTML=displayName(mk)+chip;
             const conf = m.conf==="high" ? "" : m.conf==="med" ? " · detection: fair" : " · detection: approx";
             $('lv-movesub').textContent=m.sub+conf;
             // phases bar for this move
@@ -1696,7 +1727,7 @@ async function rdRun(){
     tiles.push(['Resistance',$('rd-sp').value]);
     metricTiles($('rd-metrics'), tiles.slice(0,4));
     $('rd-head').textContent = sum ? (sum.control>.75&&sum.stillness>.75?'Close to true.':'The shape is there.') : 'Read against the film.';
-    $('rd-subl').textContent = (sum?sum.m.name:MOVES[want]?MOVES[want].name:want)+' · '+$('rd-sp').value+(d?' · your tempo '+(Lf.frames.length/R.frames.length).toFixed(2)+'× the film':'');
+    $('rd-subl').textContent = (sum?displayName(T.move):MOVES[want]?displayName(want):want)+' · '+$('rd-sp').value+(d?' · your tempo '+(Lf.frames.length/R.frames.length).toFixed(2)+'× the film':'');
     if(sum){
       checkRows($('rd-checks'), sum.rows); $('rd-checks').hidden=false;
       const rv=review(sum);
@@ -1745,7 +1776,7 @@ function lvEnd(){
   const sum=summarise(T), rv=review(sum), mins=Math.max(1,Math.round((performance.now()-LV.startT)/60000));
   LAST_SESSION = captureSessionSnapshot(T, mins, $('lv-springs').textContent);
   $('lr-head').textContent = sum.control>.75&&sum.stillness>.75 ? 'That was a quiet one.' : 'The shape is arriving.';
-  $('lr-sub').textContent = sum.m.name+' · '+$('lv-springs').textContent+' · '+mins+' min';
+  $('lr-sub').textContent = displayName(T.move)+' · '+$('lv-springs').textContent+' · '+mins+' min';
   $('lr-score').textContent = sum.score + ' / 100';
   metricTiles($('lr-metrics'), [['Control',ten(sum.control)],['Stillness',ten(sum.stillness)],['Symmetry',ten(sum.symmetry)],['Resistance',$('lv-springs').textContent]]);
   checkRows($('lr-checks'), sum.rows);
@@ -1859,10 +1890,51 @@ $('lv-tocam').onclick=()=>{ lvStop(); lvStartCamera(); };
   lbl.appendChild(inp); wrap.appendChild(lbl); start.appendChild(wrap);
 })();
 
+// ---------- PROP MODE (Pebble / long box) ----------
+// Pure labeling layer — the engine, scoring, and audio are unchanged. When a
+// prop is selected, moves whose body shape matches a prop-specific exercise
+// are RE-LABELED (e.g. "Pelvic Lift" -> "Pebble Bridge"). The slug stays the
+// same, so the same MP3s and same checks are used.
+const PROP_LABELS = {
+  pebble: {
+    pelviclift: "Pebble Bridge",
+    highbridge: "Pebble Bridge (deep)",
+    mermaid:    "Pebble Mermaid",
+    hundred:    "Hundred Preparation (Pebble)",
+    swan:       "Swan Preparation (Pebble)",
+    teaser:     "Teaser Preparation (Pebble)",
+    // forearmplank and birddog keep their names — they're the native Pebble moves
+  },
+  longbox: {
+    // Long box is the classical Pilates prop — same movements, classical names
+    pelviclift: "Shoulder Bridge Prep",
+    hundred:    "Hundred (long box)",
+    swan:       "Swan (long box)",
+    teaser:     "Teaser (long box)",
+  },
+};
+function currentProp(){ const el=$('rd-prop'); return el ? el.value : 'none'; }
+function displayName(mk){
+  const prop = currentProp();
+  const labels = PROP_LABELS[prop] || {};
+  return labels[mk] || MOVES[mk].name;
+}
+
+function rebuildFilmReaderDropdown(){
+  const sel=$('rd-ex'); if(!sel) return;
+  const keep = sel.value;
+  sel.innerHTML='';
+  for(const k in MOVES){
+    const o=document.createElement('option'); o.value=k; o.textContent=displayName(k); sel.appendChild(o);
+  }
+  if(keep) sel.value=keep;
+}
+
 // film reader
 (function(){
-  const sel=$('rd-ex'); sel.innerHTML='';
-  for(const k in MOVES){ const o=document.createElement('option'); o.value=k; o.textContent=MOVES[k].name; sel.appendChild(o); }
+  rebuildFilmReaderDropdown();
+  const propSel=$('rd-prop');
+  if(propSel) propSel.onchange = rebuildFilmReaderDropdown;
 })();
 ['ref','lrn'].forEach(k=>{
   $('rd-f-'+k).onchange=e=>rdLoad(k,e.target.files[0]);
