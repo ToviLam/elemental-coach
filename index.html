@@ -1154,16 +1154,30 @@ function review(sum){
 
 /* ===================================================================
    MOVE DETECTION — rule-based, with hysteresis.
+   Upgrades (v6.1): when multiple rules match the same frame, prefer the
+   one with the higher confidence tag (high > med > approx) rather than
+   just the first in object-order. Also exposes a longer-hold mode for
+   multi-move Film Reader clips so the move stays stable across the
+   natural pose jitter between reps.
    =================================================================== */
-function makeDetector(){
+const CONF_RANK = { high: 3, med: 2, approx: 1 };
+function makeDetector(opts){
   const hold={}; let cur=null;
+  const SWITCH_AT = (opts && opts.switchAt) || 6;   // frames before display switches
+  const CAP       = (opts && opts.cap)      || 10;  // max hold per move
   return function detect(a){
-    let best=null;
-    for(const k in MOVES){ if(MOVES[k].detect(a)){ best=k; break; } }
-    for(const k in MOVES){ hold[k]=k===best?Math.min(10,(hold[k]||0)+2):Math.max(0,(hold[k]||0)-1); }
+    // Among all rules that match this frame, pick the highest confidence.
+    let best=null, bestRank=0;
+    for(const k in MOVES){
+      if(MOVES[k].detect(a)){
+        const r = CONF_RANK[MOVES[k].conf] || 1;
+        if(r > bestRank){ best=k; bestRank=r; }
+      }
+    }
+    for(const k in MOVES){ hold[k]=k===best?Math.min(CAP,(hold[k]||0)+2):Math.max(0,(hold[k]||0)-1); }
     let win=cur, winv=(hold[cur]||0);
     for(const k in MOVES){ if(hold[k]>winv){win=k;winv=hold[k];} }
-    if(winv>=6) cur=win;
+    if(winv>=SWITCH_AT) cur=win;
     return cur;
   };
 }
@@ -1470,7 +1484,14 @@ function metricTiles(el,tiles){
    =================================================================== */
 const LV={on:false,stream:null,fileURL:null,feat:null,det:null,T:null,ema:{},scoreEma:null,last:0,
           offSince:{},said:{},wake:null,startT:0,lastMove:null,srcMode:'camera',raf:0};
-function lvReset(){ LV.feat=makeFeatures(); LV.det=makeDetector(); LV.T=tally(); LV.ema={}; LV.scoreEma=null;
+function lvReset(){
+  // Longer hysteresis in multi-move Film Reader mode (clips stitch several
+  // moves together, so holding the state a bit longer avoids flicker between
+  // reps and transitions).
+  const multiMove = (LV.srcMode === 'file' && !LV.lockedMove);
+  LV.feat=makeFeatures();
+  LV.det =makeDetector(multiMove ? {switchAt:9, cap:14} : {});
+  LV.T=tally(); LV.ema={}; LV.scoreEma=null;
   LV.last=performance.now(); LV.offSince={}; LV.said={}; LV.lastMove=null; LV.startT=performance.now();
   $('lv-ctl').textContent='–'; $('lv-sti').textContent='–'; $('lv-sym').textContent='–';
   $('lv-score').textContent='—'; $('lv-phases').innerHTML=''; }
@@ -1698,12 +1719,17 @@ async function rdRun(){
   // meters, checks, voice) scoring every frame as it plays.
   const myFile = $('rd-f-lrn').files && $('rd-f-lrn').files[0];
   const refFile = $('rd-f-ref').files && $('rd-f-ref').files[0];
+  // The picker value '__auto__' means "clip has multiple moves, auto-detect
+  // them as the clip plays." We pass null as the locked move so the
+  // classifier runs frame-by-frame with the longer-hysteresis multi-move tune.
+  const pick = $('rd-ex').value;
+  const lockedMove = (pick === '__auto__') ? null : (pick || null);
   if(myFile && !refFile){
-    $('rd-msg').textContent='Opening your clip in the live coach…';
+    $('rd-msg').textContent = lockedMove
+      ? 'Opening your clip in the live coach…'
+      : 'Opening your clip in auto-detect mode — Josephine will call out each move as she sees it.';
     go('live');
-    // Pass the user's picked move so Film Reader trusts their intent
-    // instead of re-classifying from pose signals.
-    await lvStartFile(myFile, $('rd-ex').value || null);
+    await lvStartFile(myFile, lockedMove);
     return;
   }
   // Otherwise (teacher's film provided) run the DTW frame-aligned analysis.
@@ -1711,7 +1737,9 @@ async function rdRun(){
   try{
     const Lf=await rdExtract('lrn');
     if(Lf.frames.filter(Boolean).length<10){ $('rd-msg').textContent='Too few frames with a body in view. Film side-on, whole body in frame.'; $('rd-run').disabled=false; return; }
-    const want=$('rd-ex').value, feat=makeFeatures(), det=makeDetector(), T=tally();
+    // In auto-detect mode, let the classifier decide every frame; otherwise
+    // use the picked move for every frame.
+    const want = lockedMove, feat=makeFeatures(), det=makeDetector({switchAt:9, cap:14}), T=tally();
     Lf.frames.forEach(lm=>{ if(!lm)return; const a=feat(lm); if(a.vis<=.3)return; const mk=want||det(a); if(mk)addTo(T,mk,a); });
     let R=null, d=null;
     if(S.ref){ $('rd-msg').textContent='Reading the film'; R=await rdExtract('ref'); d=dtw(kneeSeries(R),kneeSeries(Lf)); }
@@ -1924,6 +1952,17 @@ function rebuildFilmReaderDropdown(){
   const sel=$('rd-ex'); if(!sel) return;
   const keep = sel.value;
   sel.innerHTML='';
+  // Auto-detect at the top: for clips that contain several moves in sequence.
+  // When this is chosen, the engine's classifier runs frame-by-frame with a
+  // longer hysteresis so moves stay stable across the natural pose jitter.
+  const autoOpt = document.createElement('option');
+  autoOpt.value = '__auto__';
+  autoOpt.textContent = 'Auto-detect (clip has multiple moves)';
+  sel.appendChild(autoOpt);
+  const divider = document.createElement('option');
+  divider.disabled = true;
+  divider.textContent = '──────────────';
+  sel.appendChild(divider);
   for(const k in MOVES){
     const o=document.createElement('option'); o.value=k; o.textContent=displayName(k); sel.appendChild(o);
   }
