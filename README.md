@@ -1,81 +1,92 @@
-# Josephine Voice Library
+# Elemental · Coach
 
-Voice coach library for Elemental · Coach. Hope ElevenLabs voice, Josephine persona.
+A voice coach for the Pilates reformer, Pebble, and mat. Your phone watches you side-on, scores your form against anatomical targets for 52 classical moves, and a pre-recorded voice (Josephine, in ElevenLabs' Hope voice) speaks cues aloud so you never have to look at the screen.
 
-## What's here
+Everything runs in the browser. No sign-in. No video upload. No backend.
 
-| File | Purpose |
-|------|---------|
-| `josephine_variants.json` | The 1,884 string library (original MVP generation; current library is 1,806 strings across 165 checks) × 3 kinds (cue/good/rx) × 4 variants. |
-| `josephine_variants.csv` | Flat version for reviewing/editing in a spreadsheet. |
-| `build_variants.py` | Regenerates the library from `cues_raw.json`. Edit overrides there. |
-| `flag_issues.py` | Grammar/awkwardness flagger. Run to spot-check. |
-| `generate_josephine_audio.py` | Batch TTS script. Needs `ELEVENLABS_API_KEY` env var. |
-| `josephine_audio.js` | Drop-in module for the app — picks a random variant and plays the MP3. |
+**Live site:** https://tovilam.github.io/elemental-coach
 
-## Voice spec
+---
 
-- **Voice:** Hope - The podcaster
-- **voice_id:** `zGjIP4SZlMnY9m93k97r`
-- **Model:** `eleven_v4`
-- **Settings:** stability 0.50, similarity_boost 0.75, style 0.0, speaker_boost on
+## What it does
 
-(Matches the test clip Karen approved.)
+- **Live camera mode** — prop the phone side-on at hip height, screen down. The app auto-detects which of the 52 moves you're doing and speaks a cue only when a fault holds for 2+ seconds. Praise comes only when the whole shape is clean. On-screen there's a 0–100 form score, a phases bar, three quality meters (Control / Stillness / Symmetry) and per-check percentages.
+- **Film Reader mode** — upload a clip, pick the move and springs, get the same scoring plus an optional DTW-aligned knee-trace against a teacher's film ("Match" score).
+- **Per-user calibration** — hold your best shape for 4 seconds and the app saves your personal baseline for that move. From then on it scores against *your* range, not a generic target. Progress prompts offer to update the baseline when you improve.
+- **Safety intake** — optional pregnancy / back / knee / shoulder / neck flags. On flagged moves a gentle amber note appears. Warns, never blocks. Not medical advice.
+- **Cast mode** — a landscape TV-friendly layout (big score, big meters, tiny controls) that activates on rotation or via the 📺 button. Use Screen Mirroring / Cast from your phone to see it on a TV.
+- **Save a report** — a printable, PDF-downloadable summary of the practice.
+- **Prop mode** — a dropdown relabels the moves to match your equipment's terminology (Pebble, long box, or no prop). The scoring and voice are unchanged — pure naming layer.
 
-## Budget
+## What it is not
 
-- 1,884 strings, 91,601 characters
-- ≈ **45,800 credits** on Creator plan
-- You're at 155,688 credits available → **~29% of monthly budget**
+- Not medical advice. Not a diagnosis. Stop if anything hurts. Check with a professional if you're pregnant, injured, or recovering.
+- Not a cloud service. No analytics. No account. Nothing leaves your phone except the one small font / model fetch at first load.
+- Not a trained ML model for form scoring. The engine is **pose detection + rules** — MediaPipe reads your joints, and 165 hand-written anatomical checks score them against known form targets. See `/docs/04_decision_brief.pdf` for why.
 
-## How to generate the audio
+## Try it
 
-```bash
-# 1. Get a restricted API key from ElevenLabs (TTS access only)
-export ELEVENLABS_API_KEY=sk_...
+Open https://tovilam.github.io/elemental-coach on your phone. Tap **Begin**, then **Practise with Josephine's voice**, then **🔊 Test Josephine's voice** before you set the phone down — if you can't hear anything, check your ringer / media volume (the warning banner will say this too).
 
-# 2. Run the batch script
-cd variants/
-python3 generate_josephine_audio.py
+For first-time setup you can optionally tap **About you** on the Home screen and flag any sensitive areas. These stay on-device.
 
-# 3. MP3s land in variants/out/, named like:
-#    hundred_legs_cue_v1.mp3
-#    hundred_legs_cue_v2.mp3
-#    ...
+## The stack (in one paragraph)
+
+Single self-contained HTML file. **MediaPipe Tasks Vision** (loaded from CDN, with a GPU → CPU fallback) does the pose detection — 33 body landmarks per frame. From those, a `features()` function derives joint angles, body-shape flags (plank / lying / seated / prone / inverted), symmetry and motion signals. A `MOVES` rubric with 52 entries defines each move's `detect()` rule and 2–4 `checks[]`; each check scores 0–1 against a target band and carries a `fam` tag (control / stillness / symmetry) plus three spoken strings (`cue` / `good` / `rx`). Scoring runs every animation frame on-device. Voice is pre-recorded **Hope** (ElevenLabs, voice_id `zGjIP4SZlMnY9m93k97r`) with 4 take variants per line, randomly rotated; the `JOSEPHINE_CLIPS` text→prefix map is auto-populated from the `MOVES` rubric, so adding a move wires up its clips automatically. The 2,408 MP3s live in three folders (GitHub's 1,000-file-per-upload cap) and a small `audio_index.json` maps every filename to its folder so the player goes straight to the right URL in one request.
+
+## Repo layout
+
+```
+elemental-coach/
+├── index.html              ← the whole app, single file
+├── audio_index.json        ← filename → folder lookup for the voice library
+├── audio/
+│   ├── josephine/          ← Hope MP3 clips, part 1
+│   ├── josephine2/         ← Hope MP3 clips, part 2
+│   └── josephine3/         ← Hope MP3 clips, part 3 (newest)
+├── variants/               ← voice-generation pipeline (dev only; not shipped)
+│   ├── README.md           ← how to generate new clips
+│   ├── generate_josephine_audio.py
+│   └── …
+└── docs/
+    ├── 01_user_manual.pdf
+    ├── 02_architecture.pdf
+    ├── 03_scoring_logic.pdf
+    ├── 04_decision_brief.pdf
+    └── 05_sam_vs_v6.pdf
 ```
 
-The script is resumable — kill it and restart, it skips already-generated files.
+## Numbers (as of v6.1, Dec 2026)
 
-Runs ~1,900 clips × ~0.5 sec/call + rate limit = **~20 minutes**.
+| Thing | Count |
+|---|---:|
+| Moves recognised | 52 |
+| Anatomical checks (across all moves) | 165 |
+| Distinct speech lines | 602 |
+| Pre-recorded Hope MP3 clips (4 takes per line) | 2,408 |
+| Prop modes (labeling layer) | none · Pebble · long box |
 
-## How the audio is wired into the app (as of Dec 2026)
+## Development
 
-The library is now live. `elemental-coach/index.html` ships with:
+**To change the app** — edit `index.html` directly. There's no build step. Everything is inline.
 
-- An auto-populated `JOSEPHINE_CLIPS` map that derives a prefix for every move's intro, calibration confirmation, and per-check cue / good / rx directly from the `MOVES` rubric — no manual map maintenance.
-- A flat **`audio_index.json`** at the repo root (filename → folder) fetched once at page load. The player uses it to go straight to the right folder in one HTTP request. No 404-fallback chain.
-- MP3s split across three folders — `audio/josephine/`, `audio/josephine2/`, `audio/josephine3/` — because GitHub's web-upload interface caps a single commit at 1,000 files.
-- `STRICT_HOPE = true` as a safety default: if a brand-new move is added and its MP3s aren't generated yet, the line appears on screen silently rather than switching to the device's Web Speech voice.
+**To tune a move's scoring** — find its entry in the `MOVES` object (near the top of the inline `<script>`), change the `target` / `ok` / `bad` numbers on the relevant check, save, refresh.
 
-**When you generate more clips (new moves, new variants, re-recordings):**
+**To add a new move** — add an entry to `MOVES` with a `name`, `sub`, `conf`, `phases`, a `detect(a)` rule, and 2–4 `checks[]` (each check needs `fam`, `cue`, `good`, `rx`). The voice-coaching text→prefix map auto-populates from the rubric. Then generate 4 Hope takes for each new line (see `variants/README.md`), upload them to any `audio/josephineN/` folder, regenerate `audio_index.json`, commit.
 
-1. Drop the new MP3s into any of the three folders in the repo.
-2. Regenerate `audio_index.json` to include the new files (any filename → folder mapping script works; a `scripts/build_audio_index.py` pattern is the natural home for this).
-3. Commit both the MP3s and the updated `audio_index.json`.
+**To add a studio's product terminology** — add an entry to `PROP_LABELS` and an `<option>` to `#rd-prop`. No engine change needed.
 
-No change to `index.html` is needed — the player picks up new entries from the fresh index automatically.
+**Full architecture doc:** `docs/02_architecture.pdf`
 
-## Editing variants
+## Credits
 
-For small tweaks, edit `josephine_variants.json` directly.
+- **Samantha G.** — Elemental Pilates Reformer founder. Design language, voice coach concept ("Kaia" in her prototype), Pebble product, movement library reference.
+- **Karen Lam** (ToviLam) — build, movement rubric, scoring logic, voice persona rewrite (Kaia → Josephine), Hope voice generation, Pebble mode, docs.
+- **MediaPipe Tasks Vision** (Google) — on-device pose detection model.
+- **ElevenLabs** — Hope voice, Josephine persona.
 
-For systematic changes, edit `build_variants.py` and re-run:
-- Add entries to `OVERRIDES` for specific checks you want to hand-tune
-- Modify the opener maps to change transformations wholesale
-- Re-run `flag_issues.py` to check quality
+## License / status
 
-## Known limits
+Private repo. For discussion with Samantha G. about the Elemental Reformer studio; not yet published for public distribution.
 
-- ~40 cases have V4 identical to V1 (no opener pattern matched). Harmless — just means those checks have effectively 3 distinct clips instead of 4.
-- ~30 "repeat-noun" flags are false positives (intentional rhetorical repetition like "vertebra by vertebra", "four-count out, four-count home").
-- V1 strings are the hand-polished originals from the app engine. V2–V4 are transformations preserving technical meaning.
+Not medical advice. Not a medical device.
