@@ -4,7 +4,7 @@ author: "Karen Lam"
 date: "17 December 2026"
 ---
 
-A side-by-side of what Sam built in her **Elemental Beta** prototype zip and what the current merged **Elemental · Coach v6** has. Sam, the short version: every one of your product ideas is in the current build. The voice persona changed (your "Kaia" is now "Josephine" with a softer, more encouraging tone — Karen's call), the move repertoire grew from 4 to 50, and three new features sit on top (per-user calibration, a cast-to-TV layout, and a printable session report). Everything else from your prototype is retained, usually enhanced.
+A side-by-side of what Sam built in her **Elemental Beta** prototype zip and what the current merged **Elemental · Coach v6** has. Sam, the short version: every one of your product ideas is in the current build. The voice persona changed (your "Kaia" is now "Josephine" with a softer, more encouraging tone — Karen's call), the move repertoire grew from 4 to 52, and three new features sit on top (per-user calibration, a cast-to-TV layout, and a printable session report). Everything else from your prototype is retained, usually enhanced.
 
 ## Side-by-side summary
 
@@ -20,7 +20,7 @@ A side-by-side of what Sam built in her **Elemental Beta** prototype zip and wha
 | Metrics | Control / Stillness / Symmetry out of 10 | **Retained**, plus a 0–100 form score + phases bar + per-check percentages (your 3-meter framing stays as the hero, dashboard restored underneath) |
 | Review screen | Affirmation + prescription | **Retained**, plus "Save a report" button → printable, PDF-downloadable summary |
 | Moves recognised | Footwork, The Hundred, Teaser, Long Stretch (4) | **50** across the classical 24 as named slots, incl. Mermaid, Arm Circles, 4 Stomach Massage variations, 4 Short Box variations, 2 Footwork variations, full classical intermediate |
-| Scoring engine | `MOVES` rubric, `features()`, `scoreCheck()`, `fam` tagging | **Same engine** (your note *"Rubric from Elemental Live Coach"* was the giveaway); all 50 moves carry `fam` tags + warm Josephine voice strings |
+| Scoring engine | `MOVES` rubric, `features()`, `scoreCheck()`, `fam` tagging | **Same engine** (your note *"Rubric from Elemental Live Coach"* was the giveaway); all 52 moves carry `fam` tags + warm Josephine voice strings |
 | Pose detection | MediaPipe Pose (legacy, vendored) | MediaPipe Tasks Vision (newer, CDN-loaded, with GPU→CPU fallback and iOS audio unlock) |
 | Video stage | Square-ish, `object-fit: cover` (cropped mid-body) | **Landscape 16:9 letterbox** — full reformer + full body always visible (fixes a blind spot in your prototype where the heels and footbar were being cropped) |
 | Casting to TV | Not addressed | Dedicated **📺 Cast** button + landscape TV layout (large score, big meters, tiny controls hidden) that also auto-activates when phone is rotated to landscape |
@@ -48,7 +48,7 @@ A side-by-side of what Sam built in her **Elemental Beta** prototype zip and wha
 
 ## Added since Sam's prototype (new in the merged app)
 
-1. **46 more moves and variations** — Sam's 4 moves grew to 50 to cover the classical 24 as named slots: Footwork Single Leg + Walking variations; Stomach Massage 1 / 2 / 3 / 4; Short Box Round / Flat Back / Side-to-Side / Twist + Tree; Mermaid, Arm Circles, Horseback, Rowing, Overhead, Coordination, Swan, Pulling Straps, Backstroke, Teaser, Long Stretch, Elephant, Stomach Massage, Short Spine, Semi-Circle, Chest Expansion, Thigh Stretch, Snake & Twist, Corkscrew, Control Balance, Knee Stretch, Running, Pelvic Lift, Feet in Straps (leg lifts + bend & stretch), Roll-Back with Straps, Down Stretch, Up Stretch, Kneeling Cat-Cow, Tendon Stretch, Breaststroke, Hamstring Curls, Long Back Stretch, Grasshopper, Rocking, Swimming, Long Spine Massage, High Bridge, Short Box — Tree.
+1. **46 more moves and variations** — Sam's 4 moves grew to 52 to cover the classical 24 as named slots: Footwork Single Leg + Walking variations; Stomach Massage 1 / 2 / 3 / 4; Short Box Round / Flat Back / Side-to-Side / Twist + Tree; Mermaid, Arm Circles, Horseback, Rowing, Overhead, Coordination, Swan, Pulling Straps, Backstroke, Teaser, Long Stretch, Elephant, Stomach Massage, Short Spine, Semi-Circle, Chest Expansion, Thigh Stretch, Snake & Twist, Corkscrew, Control Balance, Knee Stretch, Running, Pelvic Lift, Feet in Straps (leg lifts + bend & stretch), Roll-Back with Straps, Down Stretch, Up Stretch, Kneeling Cat-Cow, Tendon Stretch, Breaststroke, Hamstring Curls, Long Back Stretch, Grasshopper, Rocking, Swimming, Long Spine Massage, High Bridge, Short Box — Tree.
 2. **Per-user calibration + progress tracking** — the app learns your comfortable range, scores against it, offers to update the baseline when you improve. On-device. Fairness-for-all-abilities is the point.
 3. **Safety intake ("About you")** — optional flags that surface a gentle "take care" on affected moves. Never blocks, never prescribes medically.
 4. **Frame check** — if the camera can't see you well, a soft amber banner says what to fix (step back, re-aim, turn side-on). Suppressed in file mode.
@@ -64,12 +64,12 @@ A side-by-side of what Sam built in her **Elemental Beta** prototype zip and wha
 
 ## Changed from Sam's prototype
 
-1. **Voice persona: Kaia → Josephine (warmer tone).** Per Karen's direction, the coach was renamed and all 157 checks' `cue` / `good` / `rx` strings were rewritten in a single pass to shift from "instructor-direct" to "soothing + encouraging." Softened imperatives, "Let's / Try / Beautiful," positive phrasing instead of "don't." The scoring itself is unchanged — only the words Josephine speaks and prints.
+1. **Voice persona: Kaia → Josephine (warmer tone).** Per Karen's direction, the coach was renamed and all 165 checks' `cue` / `good` / `rx` strings were rewritten in a single pass to shift from "instructor-direct" to "soothing + encouraging." Softened imperatives, "Let's / Try / Beautiful," positive phrasing instead of "don't." The scoring itself is unchanged — only the words Josephine speaks and prints.
 2. **Pose detection: MediaPipe Pose (legacy, vendored) → MediaPipe Tasks Vision (CDN).** Newer API, with GPU/CPU fallback. Downside: no offline / PWA unless we vendor it back (Sam's zip has the vendored files — this is a future enhancement option).
 3. **Service worker and manifest.webmanifest not included.** Sam's prototype was installable as a PWA; the current build isn't yet. Easy to port the `sw.js` + `manifest.webmanifest` from Sam's zip if/when wanted.
 4. **Teacher-film path is now explicitly optional.** Clicking "Read it" without a teacher's film routes to the live eye; clicking with a teacher's film runs the DTW analysis. Button label updates to match ("Watch & score live" vs "Read it (compare to teacher's film)").
 5. **Film-reader frame cap: 900 → 300.** The 100-second clip Karen tested took minutes to extract at 900 frames. Dropped to 300 (20 s @ 15 fps) so the DTW path finishes within ~45 s on a phone.
-6. **Film reader `rd-ex` dropdown** now lists all 50 moves, not Sam's original 7.
+6. **Film reader `rd-ex` dropdown** now lists all 52 moves, not Sam's original 7.
 
 ## What's deliberately *not* included (and why)
 
@@ -187,12 +187,53 @@ Classical repertoire additions the current build recognises that aren't on the t
 Every speech line the app will ever speak has a Hope recording. No Web Speech fallback is ever triggered in normal use.
 
 - 3 greeting / setup lines (`system_hello`, `system_screendown`, `system_settlein`)
-- 50 move intros (`system_seeyou_<slug>`) — *"<Move name>. I see you."*
-- 50 calibration confirmations (`system_calibrated_<slug>`) — *"Calibrated to you for <Move name>. Now I read against your own range."*
-- 471 per-check coaching lines — every `cue` / `good` / `rx` string on every check of every move
+- 52 move intros (`system_seeyou_<slug>`) — *"<Move name>. I see you."*
+- 52 calibration confirmations (`system_calibrated_<slug>`) — *"Calibrated to you for <Move name>. Now I read against your own range."*
+- 495 per-check coaching lines — every `cue` / `good` / `rx` string on every check of every move
 
-Each line has **4 take variants** rotated randomly (never repeating the last one used) → **2,296 MP3s total**, stored across `audio/josephine/`, `audio/josephine2/`, and `audio/josephine3/` (GitHub's 1,000-file per-upload cap forced the three-way split).
+Each line has **4 take variants** rotated randomly (never repeating the last one used) → **2,408 MP3s total**, stored across `audio/josephine/`, `audio/josephine2/`, and `audio/josephine3/` (GitHub's 1,000-file per-upload cap forced the three-way split).
 
 The player no longer probes folder-by-folder with 404 fallbacks. A tiny `audio_index.json` (~100 KB uncompressed, ~20 KB gzipped) is fetched once at page load and maps every filename to its folder, so every clip request goes straight to the right URL in a single HTTP request. In `index.html`, the `JOSEPHINE_CLIPS` text→prefix map is auto-populated at load time from the `MOVES` rubric (every check's `cue` / `good` / `rx` string gets a prefix of `<movekey>_<checkid>_<kind>`), so adding or changing a move automatically wires up its clips without touching the voice code.
 
 `STRICT_HOPE = true` is kept as a safety default: if a brand-new move is added to `MOVES` before its MP3s are generated, its lines appear on screen silently rather than switching to the device's Web Speech voice — preserving Josephine's voice consistency.
+
+## Pebble support (Elemental Reformer product)
+
+Sam's own **Pebble** — the waisted EPP Pilates box (71 × 43.5 × 26 cm) sold by Elemental Pilates Reformer — is supported as of v6.1. The implementation is deliberately light: a pure labeling layer, plus two net-new move slots for the Pebble exercises that don't have a reformer body-shape equivalent. No engine rewrite, no re-training.
+
+### Pebble Movement Library → V6 coverage
+
+| Pebble Movement Library example | V6 slot | Pebble-mode label | Status |
+|---|---|---|---|
+| Hundred Preparation | `hundred` | Hundred Preparation (Pebble) | 🟢 same body shape |
+| Swan Preparation | `swan` | Swan Preparation (Pebble) | 🟢 same body shape |
+| Teaser Preparation | `teaser` | Teaser Preparation (Pebble) | 🟢 same body shape |
+| Mermaid | `mermaid` | Pebble Mermaid | 🟢 same body shape |
+| Kneeling Side Bend | `mermaid` | — (reads as Mermaid in kneeling posture) | 🟢 same body shape |
+| Pebble Bridge | `pelviclift` (prep) + `highbridge` (deep) | Pebble Bridge / Pebble Bridge (deep) | 🟢 same body shape |
+| Forearm Plank | `forearmplank` | Forearm Plank | ✅ **new move added** |
+| Bird Dog with Knee Tuck | `birddog` | Bird Dog with Knee Tuck | ✅ **new move added** (conf: approx) |
+
+**8 of 8 Pebble Movement Library examples covered.** The six existing moves cost zero new audio, zero engine change — just relabels through `PROP_LABELS`. The two new moves add 112 Hope MP3s to the library (2 moves × 14 lines × 4 takes = 112) and two `MOVES` entries with their own `detect()` rules.
+
+### Prop selector
+
+Film Reader now has a **Using a prop?** dropdown with three options:
+
+- **No prop · reformer or mat** (default) — classical names: Pelvic Lift, Mermaid, Hundred…
+- **Pebble (Elemental)** — Sam's product terminology: Pebble Bridge, Pebble Mermaid, Hundred Preparation (Pebble)…
+- **Long box** — classical long-box variants
+
+The selector swaps labels only. Same `detect()` rule, same checks, same Hope MP3s. A studio adopting a different prop can add a new `PROP_LABELS` entry and a dropdown option with no other code changes.
+
+### Why Bird Dog is marked "approx"
+
+The classifier reads pose, not the prop. Bird Dog with Knee Tuck shares its quadruped body shape with Kneeling Cat-Cow and Knee Stretch, so in **live/camera mode** the classifier can misread it as one of those. In **Film Reader** mode the user's picked slug is trusted and this isn't an issue — which matches the pattern we use for the other approx-confidence moves (Horseback, Stomach Massage variants, Corkscrew, Snake & Twist, Control Balance, Bird Dog).
+
+### Updated engine / library totals
+
+- **Moves:** 52 (was 50; added `forearmplank` and `birddog`)
+- **Checks:** 165 (was 157)
+- **Speech lines:** 602 (was 574)
+- **Hope MP3s:** 2,408 (was 2,296; 112 new for the two Pebble moves)
+- **Audio index:** rebuilt with the 112 new entries (all pointing to `audio/josephine3/`)

@@ -4,7 +4,7 @@ author: "Karen Lam"
 date: "16 December 2026"
 ---
 
-The app detects your body with on-device pose tracking, measures real joint angles, and scores each move against research-backed form targets. Every check also carries a spoken-coaching string (`cue`, `good`, `rx`) written in Josephine's warm, encouraging voice, and a quality tag (`fam`) so the voice coach and the three quality meters work across the full 50-move repertoire. This doc explains exactly what's implemented.
+The app detects your body with on-device pose tracking, measures real joint angles, and scores each move against research-backed form targets. Every check also carries a spoken-coaching string (`cue`, `good`, `rx`) written in Josephine's warm, encouraging voice, and a quality tag (`fam`) so the voice coach and the three quality meters work across the full 52-move repertoire. This doc explains exactly what's implemented.
 
 ## How it works
 
@@ -13,7 +13,7 @@ The pipeline runs entirely in the phone's browser, ~30 times a second:
 1. **Camera (or video file)** — the phone's front camera streams video (via `getUserMedia`), or an uploaded local clip plays in the same `<video>` element.
 2. **Pose detection** — Google's MediaPipe Tasks Vision `PoseLandmarker` finds 33 body landmarks per frame (shoulders, elbows, wrists, hips, knees, ankles, nose, etc.), each with an x / y position and a visibility score. The model loads from a CDN onto the device; no video ever leaves the phone. GPU first, CPU fallback.
 3. **Feature computation** — from those landmarks the app computes joint angles, body-orientation flags, and motion signals (see next section).
-4. **Move detection** — rules decide which of the 50 moves and variations the body shape matches, with hysteresis to avoid flicker.
+4. **Move detection** — rules decide which of the 52 moves and variations the body shape matches, with hysteresis to avoid flicker.
 5. **Scoring** — that move's checks compare the measured signals to targets, producing a 0–100 form score and three quality averages (Control / Stillness / Symmetry).
 6. **Voice + dashboard** — Josephine speaks a cue when a check has been off for 2s and 9s have passed since her last line; the on-screen dashboard (score, phases, meters, check list) renders over the video.
 
@@ -102,7 +102,7 @@ Each meter is a plain mean of its own checks (0..1), rendered as a score out of 
 
 ## Voice coaching strings (per check)
 
-All 157 checks across the 50 moves carry three spoken strings, consumed by the voice coach and the review. All are written in **Josephine's warm persona** (soothing, encouraging, never commanding):
+All 165 checks across the 52 moves carry three spoken strings, consumed by the voice coach and the review. All are written in **Josephine's warm persona** (soothing, encouraging, never commanding):
 
 | Field | When it fires | Example (Josephine) |
 |-------|---------------|---------------------|
@@ -110,7 +110,7 @@ All 157 checks across the 50 moves carry three spoken strings, consumed by the v
 | `good` | A spoken affirmation (rotated across the clean checks) when every check is true and 24s have passed since the last line | *"Beautiful — the knees travel the full range."* |
 | `rx`   | The prescription offered in the review when this is the worst check of the session | *"Try five slow presses, a full ninety at the bar each time."* |
 
-The voice coach never speaks more than once every 9 seconds, never fires the same cue within 30 seconds, and acknowledges each newly-detected move with `"<MoveName>. I see you."` Every one of the 574 speech lines across the 50 moves — intros, calibration confirmations, cues, praises, prescriptions — is pre-recorded in Hope's voice (4 take variants each, randomly rotated). A tiny `audio_index.json` fetched once at startup maps each clip filename to its folder, so the player hits the right file in one HTTP request. A whole session runs start-to-end in Hope's voice without the device's built-in speech voice ever being heard. `STRICT_HOPE = true` is kept as a safety default — if a clip is ever missing (e.g. a newly added move whose MP3s haven't been generated yet), the line appears on screen silently rather than switching to the device's voice, preserving voice consistency.
+The voice coach never speaks more than once every 9 seconds, never fires the same cue within 30 seconds, and acknowledges each newly-detected move with `"<MoveName>. I see you."` Every one of the 602 speech lines across the 52 moves — intros, calibration confirmations, cues, praises, prescriptions — is pre-recorded in Hope's voice (4 take variants each, randomly rotated). A tiny `audio_index.json` fetched once at startup maps each clip filename to its folder, so the player hits the right file in one HTTP request. A whole session runs start-to-end in Hope's voice without the device's built-in speech voice ever being heard. `STRICT_HOPE = true` is kept as a safety default — if a clip is ever missing (e.g. a newly added move whose MP3s haven't been generated yet), the line appears on screen silently rather than switching to the device's voice, preserving voice consistency.
 
 ## Move detection
 
@@ -130,7 +130,7 @@ teaser:    (a) => a.seated && a.legAngle > 25 && a.legAngle < 70 && a.trunkThigh
 
 A **hysteresis** counter keeps the display from flicker: a new move's counter has to reach 6 before the display switches to it, and declines by 1 each frame it isn't matched. This reads distinct shapes well and can wobble on transitions — which is expected, and why the harder moves carry a confidence tag.
 
-## The 50 moves and their checks
+## The 52 moves and their checks
 
 The app covers the full classical reformer repertoire, grouped as taught. Each move is tagged by how reliably a single 2D camera can read it:
 

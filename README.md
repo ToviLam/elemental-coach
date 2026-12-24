@@ -6,7 +6,7 @@ Voice coach library for Elemental · Coach. Hope ElevenLabs voice, Josephine per
 
 | File | Purpose |
 |------|---------|
-| `josephine_variants.json` | The 1,884 string library. 157 checks × 3 kinds (cue/good/rx) × 4 variants. |
+| `josephine_variants.json` | The 1,884 string library (original MVP generation; current library is 1,806 strings across 165 checks) × 3 kinds (cue/good/rx) × 4 variants. |
 | `josephine_variants.csv` | Flat version for reviewing/editing in a spreadsheet. |
 | `build_variants.py` | Regenerates the library from `cues_raw.json`. Edit overrides there. |
 | `flag_issues.py` | Grammar/awkwardness flagger. Run to spot-check. |

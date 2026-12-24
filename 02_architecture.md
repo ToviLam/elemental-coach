@@ -4,7 +4,7 @@ author: "Karen Lam"
 date: "16 December 2026"
 ---
 
-Technical design of the Elemental Coach app (v6). A single self-contained HTML page that runs pose detection, rule-based scoring across 50 moves, warm-persona voice coaching ("Josephine"), a landscape letterbox video stage, an orientation-aware cast-to-TV layout, an optional dynamic-time-warping film reader against a teacher's clip, and a printable on-device session report — all entirely in the browser.
+Technical design of the Elemental Coach app (v6). A single self-contained HTML page that runs pose detection, rule-based scoring across 52 moves, warm-persona voice coaching ("Josephine"), a landscape letterbox video stage, an orientation-aware cast-to-TV layout, an optional dynamic-time-warping film reader against a teacher's clip, and a printable on-device session report — all entirely in the browser.
 
 ## Overview & design principles
 
@@ -50,7 +50,7 @@ The single file is organized into these logical modules (all plain JavaScript in
 
 | Module | Responsibility |
 |--------|----------------|
-| **MOVES** | The rubric: 50 moves, each with `name`, `sub`, `conf`, `phases`, a `detect()` rule, and `checks[]` (each check has `fam`, `cue`, `good`, `rx`) |
+| **MOVES** | The rubric: 52 moves, each with `name`, `sub`, `conf`, `phases`, a `detect()` rule, and `checks[]` (each check has `fam`, `cue`, `good`, `rx`) |
 | **SAFETY** | Keyword-matched flags (pregnancy, back, knee, shoulder, neck) that surface a "take care" note on relevant moves |
 | **Angle helpers** | `angle()`, `lineAngle()`, `collinearBend()`, `ptLineDev()`, `zeroCrossings()` — pure geometry over landmark points |
 | **makeFeatures()** | Factory returning a stateful features reader (keeps its own temporal history; one for the Live Eye, one for the film reader) |
@@ -127,7 +127,7 @@ footwork: {
 
 ## Voice coaching (Josephine)
 
-**Persona — soothing, encouraging, not commanding.** Josephine is the renamed voice coach (from Kaia in the earlier merged build). Her voice brief: warm, present, attentive; uses *"Let's…"* for collaboration; *"Beautiful / Lovely / That's it"* for praise; softens imperatives without losing technical specificity; uses breath + steady language; avoids "don't" in favour of positive phrasing. All 157 `cue` / `good` / `rx` strings across the 50 moves were rewritten in a single pass to fit this voice.
+**Persona — soothing, encouraging, not commanding.** Josephine is the renamed voice coach (from Kaia in the earlier merged build). Her voice brief: warm, present, attentive; uses *"Let's…"* for collaboration; *"Beautiful / Lovely / That's it"* for praise; softens imperatives without losing technical specificity; uses breath + steady language; avoids "don't" in favour of positive phrasing. All 165 `cue` / `good` / `rx` strings across the 52 moves were rewritten in a single pass to fit this voice.
 
 Voice coaching is built on two layers: pre-recorded **Hope** (ElevenLabs, `voice_id zGjIP4SZlMnY9m93k97r`, model `eleven_v4`, stability 0.50, similarity_boost 0.75) MP3 clips for every line that has one, and `SpeechSynthesis` as a fallback for any line that doesn't — unless `STRICT_HOPE = true` (the current default), which suppresses the Web Speech fallback entirely so Josephine's voice stays consistent across a session.
 
@@ -135,7 +135,7 @@ Voice coaching is built on two layers: pre-recorded **Hope** (ElevenLabs, `voice
 
 **Audio index (`audio_index.json`)** — files are hosted in three folders (`audio/josephine/`, `audio/josephine2/`, `audio/josephine3/`) because GitHub's web-upload interface caps a single commit at 1,000 files. Rather than probe folders with a 404-fallback chain, the app fetches a small (~100 KB, ~20 KB gzipped) `audio_index.json` once at startup — a flat `{filename: folder}` map — and uses it to build each clip's URL directly. One HTTP request per clip, no 404s. The index is rebuilt by the Git-side `scripts/build_audio_index.py` pattern whenever MP3s are added, moved, or deleted; the player tolerates a missing/stale index by falling silent on unknown clips (same path as any genuinely absent clip).
 
-Current coverage: **574 distinct speech lines** across the 50 moves (3 greetings + 50 intros + 50 calibration confirmations + 471 per-check cue/good/rx lines), each with 4 take variants = **2,296 total MP3s**. Every line the app can speak has a Hope clip. STRICT_HOPE's silent-on-screen path exists as a safety net; in normal operation nothing falls silent.
+Current coverage: **602 distinct speech lines** across the 52 moves (3 greetings + 50 intros + 52 calibration confirmations + 495 per-check cue/good/rx lines), each with 4 take variants = **2,408 total MP3s**. Every line the app can speak has a Hope clip. STRICT_HOPE's silent-on-screen path exists as a safety net; in normal operation nothing falls silent.
 
 **Web Speech voice selection** (used only when `STRICT_HOPE` is false) cascades through, in order: **young US voices (Ava / Zoe / Nicky)** → high-quality neural voices (Wavenet-F / Wavenet-H / Neural2-F / Neural2-H on Chrome/Android) → the classic Siri US voices (Samantha / Allison / Susan / Karen / Google US) → AU / GB / IE voices → any female-sounding English voice → any US English voice → any English voice → the system default. Pitch is set to 1.1 and rate to 0.85 for a slightly higher, slower, more soothing delivery. If `onvoiceschanged` is supported it re-picks when more voices become available.
 
@@ -244,10 +244,19 @@ Clearing site data in the browser wipes all of this.
 - **Sandbox note.** The camera cannot be opened inside the Claude artifact sandbox — the app must be hosted on a normal https host for the Live Eye. The film reader works in both.
 - **Voice obeys the device mute switch** (classic iOS gotcha). The app detects likely silence and surfaces a warning banner.
 
+## Prop mode (Pebble / long box labeling layer)
+
+A small `PROP_LABELS` map and a `displayName(mk)` helper apply a prop-aware label to each move in the Film Reader dropdown, the live move header, the splash-veil name, and the review subtitle. The scoring engine, the audio clips, and the `MOVES` rubric itself don't move — this is a pure UI layer.
+
+Three prop options are wired in: `none` (default — original classical names), `pebble` (relabels Pelvic Lift → Pebble Bridge, Mermaid → Pebble Mermaid, High Bridge → Pebble Bridge (deep), and prefixes Hundred / Swan / Teaser as "Preparation (Pebble)"), and `longbox` (classical long-box variants). Because the same move slug still runs the same `detect()` rule and the same Hope MP3s, adding a studio's product terminology costs nothing in new audio and nothing in new engine code — just entries in `PROP_LABELS`.
+
+Two move slots exist specifically for Pebble / mat work and are detected natively regardless of prop mode: `forearmplank` (prone forearms, body horizontal, elbow near 90°) and `birddog` (quadruped with asymmetric limb extension). The second is tagged `conf: "approx"` because the pose signature overlaps with other quadruped work (Cat-Cow, Knee Stretch); in Film Reader mode the user's picked slug wins, which matters most for this one.
+
 ## Extension points
 
 - **Tune an existing move** — edit the numbers in its `checks[]` (or the Scoring logic sheet, then mirror into the code): change `target`, `ok`, `bad`, or the range endpoints. No other code changes needed.
 - **Add a new move** — add an entry to `MOVES` with a `detect()` rule and `checks[]` (every check needs `fam`, `cue`, `good`, `rx` to work in the merged pipeline). If it needs a signal that doesn't exist yet, add it to the `features()` return and reference it from the check's `read()`.
+- **Add a studio's product terminology** — add the studio's slug → prop-name pairs to `PROP_LABELS` and an `<option>` to `#rd-prop`. Nothing else to touch.
 - **Improve detection** — `detectMove()` can be replaced with a trained classifier later without touching the scoring, since both read the same `features` object. This is the clean upgrade path if the rules prove too brittle.
 - **Add teacher reference films** — put real teacher clips behind the Film Reader's "teacher's film" picker and `rdRun` will DTW-align user clips against them.
 
@@ -284,9 +293,9 @@ Nothing leaves the device. The CDN load for jsPDF is lazy — if the user never 
 
 This build is a **merge of two prototypes** that already shared the same scoring engine:
 
-- the **Live Coach** engine — 50 instructor-calibrated moves, per-user calibration, progress tracking, safety intake, frame-check, video-test; and
+- the **Live Coach** engine — 52 instructor-calibrated moves, per-user calibration, progress tracking, safety intake, frame-check, video-test; and
 - **Samantha's "Elemental Beta"** design — the voice-first *"Screen down. Josephine is listening."* experience, the Control / Stillness / Symmetry framing, the consent flow, and the film reader with teacher-matching.
 
 Her prototype's code comment explicitly said: *"Rubric from Elemental Live Coach."* She took the Live Coach's `MOVES` rubric, its `features()`, its `scoreCheck()` — they're almost identical — and wrapped them in a much more considered product (voice, consent, DTW film reader, a palette).
 
-The merge keeps Sam's experience on top and the full calibrated engine underneath. Every one of the 50 moves' 157 checks was tagged with a quality family (`fam`) and given spoken cues (`cue` / `good` / `rx`) so the voice coach and quality meters work across the whole repertoire, not just the four moves the design prototype covered.
+The merge keeps Sam's experience on top and the full calibrated engine underneath. Every one of the 52 moves' 165 checks was tagged with a quality family (`fam`) and given spoken cues (`cue` / `good` / `rx`) so the voice coach and quality meters work across the whole repertoire, not just the four moves the design prototype covered.
