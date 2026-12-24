@@ -1483,7 +1483,7 @@ function metricTiles(el,tiles){
    LIVE EYE — screen down, voice up. Camera OR uploaded file.
    =================================================================== */
 const LV={on:false,stream:null,fileURL:null,feat:null,det:null,T:null,ema:{},scoreEma:null,last:0,
-          offSince:{},said:{},wake:null,startT:0,lastMove:null,srcMode:'camera',raf:0};
+          offSince:{},said:{},announcedMoves:null,wake:null,startT:0,lastMove:null,srcMode:'camera',raf:0};
 function lvReset(){
   // Longer hysteresis in multi-move Film Reader mode (clips stitch several
   // moves together, so holding the state a bit longer avoids flicker between
@@ -1492,7 +1492,9 @@ function lvReset(){
   LV.feat=makeFeatures();
   LV.det =makeDetector(multiMove ? {switchAt:9, cap:14} : {});
   LV.T=tally(); LV.ema={}; LV.scoreEma=null;
-  LV.last=performance.now(); LV.offSince={}; LV.said={}; LV.lastMove=null; LV.startT=performance.now();
+  LV.last=performance.now(); LV.offSince={}; LV.said={}; LV.lastMove=null; LV.announcedMoves=new Set();
+  LV.recentTransitions=[]; LV.lastTransitionT=0;
+  LV.startT=performance.now();
   $('lv-ctl').textContent='–'; $('lv-sti').textContent='–'; $('lv-sym').textContent='–';
   $('lv-score').textContent='—'; $('lv-phases').innerHTML=''; }
 
@@ -1580,8 +1582,36 @@ async function lvTick(p){
         if(mk){
           const m=MOVES[mk];
           if(mk!==LV.lastMove){
+            // Capture the just-finished move + its score BEFORE we reset
+            // (used for the transition-phrase picker below).
+            const prevMove  = LV.lastMove;
+            const prevScore = Math.round(LV.scoreEma || 0);
             LV.lastMove=mk; $('veil-move').textContent=displayName(mk);
-            say(m.name+'. I see you.'); LV.T=tally(); LV.offSince={}; LV.scoreEma=null;
+            // Speak "<Move>. I see you." ONLY the first time this move is
+            // detected in the session. On subsequent returns (a flow looping
+            // back through the same moves), play a context-aware transition
+            // phrase instead — tier picked from the just-finished move's
+            // form score so we don't praise a sloppy move or discourage a
+            // clean one. Throttled so a fast flow stays quiet.
+            if(!LV.announcedMoves.has(mk)){
+              LV.announcedMoves.add(mk);
+              say(m.name+'. I see you.');
+              LV.lastTransitionT = performance.now();
+            } else if (prevMove) {
+              const now = performance.now();
+              if (!LV.lastTransitionT || now - LV.lastTransitionT > TRANSITION_THROTTLE_MS) {
+                const prevFamily = MOVE_FAMILIES[prevMove];
+                const pfx = pickTransitionPrefix(prevScore, prevFamily);
+                if (pfx) {
+                  LV.recentTransitions = LV.recentTransitions || [];
+                  LV.recentTransitions.unshift(pfx);
+                  LV.recentTransitions = LV.recentTransitions.slice(0, 10);
+                  LV.lastTransitionT = now;
+                  say(TRANSITIONS[pfx].text);
+                }
+              }
+            }
+            LV.T=tally(); LV.offSince={}; LV.scoreEma=null;
             // headline: name (+ "your range" chip if personalized) and subtitle
             const sc0=scoreMove(m,a,mk);
             const chip = sc0.personalized ? ' <span class="personal">your range</span>' : '';
@@ -1921,6 +1951,249 @@ $('lv-tocam').onclick=()=>{ lvStop(); lvStartCamera(); };
   inp.onchange=e=>{ const f=e.target.files&&e.target.files[0]; if(f) lvStartFile(f); };
   lbl.appendChild(inp); wrap.appendChild(lbl); start.appendChild(wrap);
 })();
+
+
+/* ===================================================================
+   TRANSITION PHRASES — spoken between moves in a flow instead of
+   repeating "<Move>. I see you." Context-aware: picks from the pool
+   that matches the just-finished move's form-score tier.
+   Tiers: clean (score>=75) · honest (50-74) · finding (<50) · safe (any)
+   Some phrases tag a move family (abs/plank/prone/seated) to prefer
+   family-appropriate exits.
+   =================================================================== */
+const TRANSITIONS = {
+  transition_001:{text:"Beautiful work.",tier:"clean"},
+  transition_002:{text:"Clean practice.",tier:"clean"},
+  transition_003:{text:"That was real quality.",tier:"clean"},
+  transition_004:{text:"Honest effort.",tier:"clean"},
+  transition_005:{text:"You've landed in it.",tier:"clean"},
+  transition_006:{text:"Strong and controlled.",tier:"clean"},
+  transition_007:{text:"Lovely precision.",tier:"clean"},
+  transition_008:{text:"You're flowing beautifully.",tier:"clean"},
+  transition_009:{text:"That was a quiet one.",tier:"clean"},
+  transition_010:{text:"Clean lines throughout.",tier:"clean"},
+  transition_011:{text:"You held your centre.",tier:"clean"},
+  transition_012:{text:"Elegant through that.",tier:"clean"},
+  transition_013:{text:"Strong practice.",tier:"clean"},
+  transition_014:{text:"Thoughtful work.",tier:"clean"},
+  transition_015:{text:"Beautifully attentive.",tier:"clean"},
+  transition_016:{text:"That's your range.",tier:"clean"},
+  transition_017:{text:"Yes — right in it.",tier:"clean"},
+  transition_018:{text:"Settled and strong.",tier:"clean"},
+  transition_019:{text:"Smooth through the whole thing.",tier:"clean"},
+  transition_020:{text:"Steady, considered work.",tier:"clean"},
+  transition_021:{text:"Lovely breath work.",tier:"clean", family:"abs"},
+  transition_022:{text:"Strong centre throughout.",tier:"clean", family:"abs"},
+  transition_023:{text:"You stayed quiet in the ribs.",tier:"clean", family:"abs"},
+  transition_024:{text:"Beautiful curl work.",tier:"clean", family:"abs"},
+  transition_025:{text:"The centre held.",tier:"clean", family:"abs"},
+  transition_026:{text:"Long lines through that.",tier:"clean", family:"plank"},
+  transition_027:{text:"Strong shoulders.",tier:"clean", family:"plank"},
+  transition_028:{text:"You kept the whole line.",tier:"clean", family:"plank"},
+  transition_029:{text:"Nice press work.",tier:"clean", family:"plank"},
+  transition_030:{text:"Shoulders stayed stacked.",tier:"clean", family:"plank"},
+  transition_031:{text:"Strong back body.",tier:"clean", family:"prone"},
+  transition_032:{text:"Open-hearted work.",tier:"clean", family:"prone"},
+  transition_033:{text:"Shoulder blades did their job.",tier:"clean", family:"prone"},
+  transition_034:{text:"Lovely long spine.",tier:"clean", family:"prone"},
+  transition_035:{text:"Beautiful extension.",tier:"clean", family:"prone"},
+  transition_036:{text:"Tall spine throughout.",tier:"clean", family:"seated"},
+  transition_037:{text:"You stayed anchored.",tier:"clean", family:"seated"},
+  transition_038:{text:"Lifted and steady.",tier:"clean", family:"seated"},
+  transition_039:{text:"Beautiful articulation.",tier:"clean", family:"seated"},
+  transition_040:{text:"Strong seat.",tier:"clean", family:"seated"},
+  transition_041:{text:"Keep going.",tier:"honest"},
+  transition_042:{text:"Carry on.",tier:"honest"},
+  transition_043:{text:"Steady on.",tier:"honest"},
+  transition_044:{text:"Stay with it.",tier:"honest"},
+  transition_045:{text:"That's it, keep it moving.",tier:"honest"},
+  transition_046:{text:"Find your rhythm.",tier:"honest"},
+  transition_047:{text:"Keep flowing.",tier:"honest"},
+  transition_048:{text:"Carry on, breathing with it.",tier:"honest"},
+  transition_049:{text:"Keep the thread.",tier:"honest"},
+  transition_050:{text:"Stay with the work.",tier:"honest"},
+  transition_051:{text:"Soft and sure.",tier:"honest"},
+  transition_052:{text:"Nice and steady.",tier:"honest"},
+  transition_053:{text:"Just like that, carry on.",tier:"honest"},
+  transition_054:{text:"Stay present.",tier:"honest"},
+  transition_055:{text:"With me.",tier:"honest"},
+  transition_056:{text:"You're in it, keep flowing.",tier:"honest"},
+  transition_057:{text:"Stay with the breath.",tier:"honest"},
+  transition_058:{text:"Even and steady.",tier:"honest"},
+  transition_059:{text:"Keep your focus.",tier:"honest"},
+  transition_060:{text:"Carry it through.",tier:"honest"},
+  transition_061:{text:"Right there, keep going.",tier:"honest"},
+  transition_062:{text:"Stay honest with it.",tier:"honest"},
+  transition_063:{text:"Keep the shape.",tier:"honest"},
+  transition_064:{text:"Soft through the shoulders.",tier:"honest"},
+  transition_065:{text:"Stay patient.",tier:"honest"},
+  transition_066:{text:"Keep the ease.",tier:"honest"},
+  transition_067:{text:"Settle and carry on.",tier:"honest"},
+  transition_068:{text:"Breathing well, keep going.",tier:"honest"},
+  transition_069:{text:"Nice, carry it forward.",tier:"honest"},
+  transition_070:{text:"Hold the line, keep moving.",tier:"honest"},
+  transition_071:{text:"Keep the ribs knit.",tier:"honest", family:"abs"},
+  transition_072:{text:"Stay with the curl.",tier:"honest", family:"abs"},
+  transition_073:{text:"Breath with the pump.",tier:"honest", family:"abs"},
+  transition_074:{text:"Centre leads.",tier:"honest", family:"abs"},
+  transition_075:{text:"Stay patient with it.",tier:"honest", family:"abs"},
+  transition_076:{text:"Keep the line honest.",tier:"honest", family:"plank"},
+  transition_077:{text:"Shoulders stacked.",tier:"honest", family:"plank"},
+  transition_078:{text:"Hips level, carry on.",tier:"honest", family:"plank"},
+  transition_079:{text:"Long through the crown.",tier:"honest", family:"plank"},
+  transition_080:{text:"Stay long through the heels.",tier:"honest", family:"plank"},
+  transition_081:{text:"Keep the chest lifting.",tier:"honest", family:"prone"},
+  transition_082:{text:"Shoulder blades draw down.",tier:"honest", family:"prone"},
+  transition_083:{text:"Stay long through the legs.",tier:"honest", family:"prone"},
+  transition_084:{text:"Breath to the back.",tier:"honest", family:"prone"},
+  transition_085:{text:"Steady through the spine.",tier:"honest", family:"prone"},
+  transition_086:{text:"Tall through the crown.",tier:"honest", family:"seated"},
+  transition_087:{text:"Stay anchored to the seat.",tier:"honest", family:"seated"},
+  transition_088:{text:"From the centre up.",tier:"honest", family:"seated"},
+  transition_089:{text:"Steady on the sit bones.",tier:"honest", family:"seated"},
+  transition_090:{text:"Keep the lift.",tier:"honest", family:"seated"},
+  transition_091:{text:"Settle in, let it come.",tier:"finding"},
+  transition_092:{text:"Give it space.",tier:"finding"},
+  transition_093:{text:"No hurry.",tier:"finding"},
+  transition_094:{text:"Come back to centre.",tier:"finding"},
+  transition_095:{text:"Breath first, shape will follow.",tier:"finding"},
+  transition_096:{text:"Soften, then try again.",tier:"finding"},
+  transition_097:{text:"Quiet first.",tier:"finding"},
+  transition_098:{text:"Let it settle.",tier:"finding"},
+  transition_099:{text:"Honour the pace.",tier:"finding"},
+  transition_100:{text:"Steady — nothing to prove.",tier:"finding"},
+  transition_101:{text:"Start where you are.",tier:"finding"},
+  transition_102:{text:"Come home to the breath.",tier:"finding"},
+  transition_103:{text:"Let the breath lead.",tier:"finding"},
+  transition_104:{text:"No rush to perfect it.",tier:"finding"},
+  transition_105:{text:"Smaller if you need.",tier:"finding"},
+  transition_106:{text:"Half the tempo helps.",tier:"finding"},
+  transition_107:{text:"Keep it kind.",tier:"finding"},
+  transition_108:{text:"Build it slowly.",tier:"finding"},
+  transition_109:{text:"This is practice.",tier:"finding"},
+  transition_110:{text:"Soft, start again.",tier:"finding"},
+  transition_111:{text:"Smaller curl, steadier breath.",tier:"finding", family:"abs"},
+  transition_112:{text:"Tabletop if the back strains.",tier:"finding", family:"abs"},
+  transition_113:{text:"Drop to the knees if you need.",tier:"finding", family:"plank"},
+  transition_114:{text:"Shorter hold, longer line.",tier:"finding", family:"plank"},
+  transition_115:{text:"Smaller lift, cleaner shape.",tier:"finding", family:"prone"},
+  transition_116:{text:"Chest down a bit, breathe.",tier:"finding", family:"prone"},
+  transition_117:{text:"Hinge less, stay tall.",tier:"finding", family:"seated"},
+  transition_118:{text:"Build the range slowly.",tier:"finding", family:"seated"},
+  transition_119:{text:"Let's find it on the next one.",tier:"finding"},
+  transition_120:{text:"Stay kind to yourself.",tier:"finding"},
+  transition_121:{text:"Breathe with it.",tier:"safe"},
+  transition_122:{text:"Let the breath carry you.",tier:"safe"},
+  transition_123:{text:"Steady breath.",tier:"safe"},
+  transition_124:{text:"Breath leads, body follows.",tier:"safe"},
+  transition_125:{text:"Soft breath, steady shape.",tier:"safe"},
+  transition_126:{text:"Nice long breath.",tier:"safe"},
+  transition_127:{text:"Inhale wide, exhale soft.",tier:"safe"},
+  transition_128:{text:"Breath to the belly.",tier:"safe"},
+  transition_129:{text:"Even breathing.",tier:"safe"},
+  transition_130:{text:"Let the breath find you.",tier:"safe"},
+  transition_131:{text:"From the centre out.",tier:"safe"},
+  transition_132:{text:"Hold the middle quiet.",tier:"safe"},
+  transition_133:{text:"Anchor the base.",tier:"safe"},
+  transition_134:{text:"Find your midline.",tier:"safe"},
+  transition_135:{text:"Draw everything inward.",tier:"safe"},
+  transition_136:{text:"From the powerhouse.",tier:"safe"},
+  transition_137:{text:"Centre quiet, limbs move.",tier:"safe"},
+  transition_138:{text:"From your waist.",tier:"safe"},
+  transition_139:{text:"Core guides.",tier:"safe"},
+  transition_140:{text:"Hold the centre strong.",tier:"safe"},
+  transition_141:{text:"Take your time.",tier:"safe"},
+  transition_142:{text:"No need to rush.",tier:"safe"},
+  transition_143:{text:"Honour the tempo.",tier:"safe"},
+  transition_144:{text:"Room to settle.",tier:"safe"},
+  transition_145:{text:"Slow and sure.",tier:"safe"},
+  transition_146:{text:"Easy pace.",tier:"safe"},
+  transition_147:{text:"Steady rhythm.",tier:"safe"},
+  transition_148:{text:"Not too quick.",tier:"safe"},
+  transition_149:{text:"Half tempo if you need.",tier:"safe"},
+  transition_150:{text:"Let it unfold.",tier:"safe"},
+};
+
+// Which family does each move belong to? Used to pick family-appropriate
+// transition phrases on exit. Moves not listed here get general pool only.
+const MOVE_FAMILIES = {
+  overhead:"abs",
+  coordination:"abs",
+  hundred:"abs",
+  corkscrew:"abs",
+  controlbalance:"abs",
+  longstretch:"plank",
+  elephant:"plank",
+  upstretch:"plank",
+  downstretch:"plank",
+  forearmplank:"plank",
+  longbackstretch:"plank",
+  tendonstretch:"plank",
+  kneestretch:"plank",
+  snaketwist:"plank",
+  catcow:"plank",
+  swan:"prone",
+  breaststroke:"prone",
+  swimming:"prone",
+  pullingstraps:"prone",
+  rocking:"prone",
+  grasshopper:"prone",
+  hamstringcurls:"prone",
+  backstroke:"prone",
+  mermaid:"seated",
+  shortbox:"seated",
+  shortboxtwist:"seated",
+  shortboxside:"seated",
+  shortboxflatback:"seated",
+  tree:"seated",
+  teaser:"seated",
+  horseback:"seated",
+  stomachmassage:"seated",
+  stomachmassage2:"seated",
+  stomachmassage3:"seated",
+  stomachmassage4:"seated",
+  rowing:"seated",
+  thighstretch:"seated",
+  armcircles:"seated",
+  chestexpansion:"seated",
+  birddog:"seated",
+};
+// Register every transition text so say() can find the clip prefix.
+for (const pfx in TRANSITIONS) {
+  JOSEPHINE_CLIPS[TRANSITIONS[pfx].text] = pfx;
+}
+
+// Pick a transition phrase keyed to the just-finished move's form score and
+// its move family. Returns a prefix (string) or null if nothing suitable.
+// Ring-buffer in LV.recentTransitions avoids immediate repeats.
+function pickTransitionPrefix(prevScore, prevFamily){
+  const tier = prevScore >= 75 ? 'clean' : prevScore >= 50 ? 'honest' : 'finding';
+  const recent = new Set(LV.recentTransitions || []);
+  const pool = [];
+  // Family-specific phrases for this tier (preferred — add twice to weight)
+  if (prevFamily) {
+    for (const p in TRANSITIONS) {
+      const t = TRANSITIONS[p];
+      if (t.tier === tier && t.family === prevFamily) { pool.push(p); pool.push(p); }
+    }
+  }
+  // General phrases of this tier
+  for (const p in TRANSITIONS) {
+    const t = TRANSITIONS[p];
+    if (t.tier === tier && !t.family) pool.push(p);
+  }
+  // Safe pool (works in any tier)
+  for (const p in TRANSITIONS) {
+    if (TRANSITIONS[p].tier === 'safe') pool.push(p);
+  }
+  // Prefer phrases not said recently; fall back to the full pool if everything is "recent".
+  const fresh = pool.filter(p => !recent.has(p));
+  const final = fresh.length ? fresh : pool;
+  return final.length ? final[Math.floor(Math.random() * final.length)] : null;
+}
+
+// Minimum seconds between transition phrases so a fast flow doesn't chatter.
+const TRANSITION_THROTTLE_MS = 15000;
 
 // ---------- PROP MODE (Pebble / long box) ----------
 // Pure labeling layer — the engine, scoring, and audio are unchanged. When a
